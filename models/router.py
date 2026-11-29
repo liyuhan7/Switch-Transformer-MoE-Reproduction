@@ -1,0 +1,140 @@
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+
+def cumsum_exclusive(mask: torch.Tensor, dim: int = 0) -> torch.Tensor:
+    """Exclusive cumulative sum along `dim` (0-based slot positions within each expert)."""
+    if mask.size(dim) == 0:
+        return mask
+    if dim != 0:
+        mask = mask.transpose(0, dim)
+    zeros = torch.zeros_like(mask[:1])
+    out = torch.cat([zeros, mask[:-1]], dim=0).cumsum(dim=0)
+    if dim != 0:
+        out = out.transpose(0, dim)
+    return out
+
+
+@dataclass
+class Routing:
+    expert_idx: torch.Tensor  # [T, k] int64
+    gate: torch.Tensor        # [T, k] activation dtype, masked by keep
+    slot: torch.Tensor        # [T, k] int64, buffer row index r_t; N*C if dropped
+    keep: torch.Tensor        # [T, k] bool
+    probs: torch.Tensor       # [T, N] float32, full softmax probabilities for P_i
+    capacity: int
+    pos: torch.Tensor         # [T, k] int64, 0-based within-expert slot before truncation
+
+
+class Router(nn.Module):
+    """Switch Transformer Router with FP32 selective precision, input jitter, and capacity."""
+
+    def __init__(
+        self,
+        d_model: int,
+        n_experts: int,
+        top_k: int = 1,
+        capacity_factor: float = 1.2,
+        eval_capacity_factor: float | None = None,
+        drop_tokens: bool = True,
+        router_jitter: float = 0.01,
+    ) -> None:
+        super().__init__()
+        if top_k not in (1, 2):
+            raise ValueError(f"Router supports top_k in (1, 2), got {top_k}")
+        if top_k > n_experts:
+            raise ValueError(f"top_k ({top_k}) cannot exceed n_experts ({n_experts})")
+        self.d_model = d_model
+        self.n_experts = n_experts
+        self.top_k = top_k
+        self.capacity_factor = capacity_factor
+        self.eval_capacity_factor = (
+            capacity_factor if eval_capacity_factor is None else eval_capacity_factor
+        )
+        self.drop_tokens = drop_tokens
+        self.router_jitter = router_jitter
+
+        self.classifier = nn.Linear(d_model, n_experts, bias=False)
+
+    def _compute_capacity(self, num_tokens: int) -> int:
+        if not self.drop_tokens:
+            return max(1, num_tokens)
+        cf = self.capacity_factor if self.training else self.eval_capacity_factor
+        return max(1, math.ceil(num_tokens * self.top_k * cf / self.n_experts))
+
+    def forward(self, x_flat: torch.Tensor) -> Routing:
+        num_tokens = x_flat.shape[0]
+        orig_dtype = x_flat.dtype
+        capacity = self._compute_capacity(num_tokens)
+
+        with torch.amp.autocast(device_type=x_flat.device.type, enabled=False):
+            x_fp32 = x_flat.float()
+            if self.training and self.router_jitter > 0.0:
+                noise = torch.empty_like(x_fp32).uniform_(
+                    1.0 - self.router_jitter, 1.0 + self.router_jitter
+                )
+                x_fp32 = x_fp32 * noise
+
+            logits = F.linear(x_fp32, self.classifier.weight.float())
+            probs = F.softmax(logits, dim=-1)
+
+            if self.top_k == 1:
+                gate_1, idx_1 = probs.max(dim=-1)
+                mask_1 = F.one_hot(idx_1, num_classes=self.n_experts).to(torch.long)
+                pos_1 = cumsum_exclusive(mask_1, dim=0).gather(1, idx_1.unsqueeze(1)).squeeze(1)
+
+                expert_idx = idx_1.unsqueeze(1)
+                pos = pos_1.unsqueeze(1)
+                keep = pos < capacity
+                gate_fp32 = gate_1.unsqueeze(1) * keep.to(torch.float32)
+            else:
+                gate_1, idx_1 = probs.max(dim=-1)
+                mask_1 = F.one_hot(idx_1, num_classes=self.n_experts).to(torch.long)
+                probs_without_1 = probs.masked_fill(mask_1.bool(), -1.0)
+                gate_2, idx_2 = probs_without_1.max(dim=-1)
+                mask_2 = F.one_hot(idx_2, num_classes=self.n_experts).to(torch.long)
+
+                denom = (gate_1 + gate_2).clamp_min(1e-9)
+                g1 = gate_1 / denom
+                g2 = gate_2 / denom
+
+                # First-choice assignments precede all second-choice assignments so
+                # second choices never displace first choices (GShard / lucidrains rule).
+                mask_cat = torch.cat([mask_1, mask_2], dim=0)
+                idx_cat = torch.cat([idx_1, idx_2], dim=0)
+                pos_cat = (
+                    cumsum_exclusive(mask_cat, dim=0)
+                    .gather(1, idx_cat.unsqueeze(1))
+                    .squeeze(1)
+                )
+                pos_1 = pos_cat[:num_tokens]
+                pos_2 = pos_cat[num_tokens:]
+
+                expert_idx = torch.stack([idx_1, idx_2], dim=1)
+                pos = torch.stack([pos_1, pos_2], dim=1)
+                keep = pos < capacity
+                gate_fp32 = torch.stack([g1, g2], dim=1) * keep.to(torch.float32)
+
+            garbage_row = self.n_experts * capacity
+            slot = torch.where(
+                keep,
+                expert_idx * capacity + pos,
+                torch.full_like(pos, garbage_row),
+            )
+
+        gate = gate_fp32.to(dtype=orig_dtype)
+        return Routing(
+            expert_idx=expert_idx,
+            gate=gate,
+            slot=slot,
+            keep=keep,
+            probs=probs,
+            capacity=capacity,
+            pos=pos,
+        )

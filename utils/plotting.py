@@ -176,10 +176,19 @@ def plot_fig3_expert_scaling(logs_dir: Path, out_path: Path, seed: int = 42) -> 
     ax2.plot(x, mflops, color="#10b981", marker="^", lw=1.8, ls="--", label="Effective MFLOPs/tok")
     ax2.set_ylabel("Params (M) / MFLOPs per token")
 
+    ax1.set_ylim(0.0, max(ppls) * 1.12)
     h1, l1 = ax1.get_legend_handles_labels()
     h2, l2 = ax2.get_legend_handles_labels()
-    ax1.legend(h1 + h2, l1 + l2, loc="upper right", fontsize=8.5)
-    ax1.set_title("Validation PPL vs Total Parameters & Effective FLOPs (E1 / E2)")
+    ax1.legend(
+        h1 + h2,
+        l1 + l2,
+        loc="lower center",
+        bbox_to_anchor=(0.5, 1.01),
+        ncol=3,
+        frameon=True,
+        fontsize=8.5,
+    )
+    ax1.set_title("Validation PPL vs Total Parameters & Effective FLOPs (E1 / E2)", pad=28)
     fig.tight_layout()
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)

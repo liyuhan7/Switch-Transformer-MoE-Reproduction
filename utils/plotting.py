@@ -34,13 +34,26 @@ def plot_fig1_architecture(out_path: Path) -> None:
         ax.set_xlim(0, 10)
         ax.set_ylim(0, 10)
         ax.axis("off")
+    # Extra left margin on the Switch panel so the overflow-passthrough annotation
+    # has clear space instead of colliding with Expert 1.
+    axes[1].set_xlim(-3.0, 10.0)
 
-    def box(ax: Any, x: float, y: float, w: float, h: float, text: str, fc: str, ec: str = "#334155") -> None:
+    def box(
+        ax: Any,
+        x: float,
+        y: float,
+        w: float,
+        h: float,
+        text: str,
+        fc: str,
+        ec: str = "#334155",
+        fs: float = 9.5,
+    ) -> None:
         patch = FancyBboxPatch(
             (x, y), w, h, boxstyle="round,pad=0.15,rounding_size=0.2", facecolor=fc, edgecolor=ec, lw=1.4
         )
         ax.add_patch(patch)
-        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=9.5, color="#0f172a")
+        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=fs, color="#0f172a")
 
     def arrow(ax: Any, x0: float, y0: float, x1: float, y1: float, **kwargs: Any) -> None:
         ax.annotate("", xy=(x1, y1), xytext=(x0, y0), arrowprops=dict(arrowstyle="->", lw=1.4, **kwargs))
@@ -64,11 +77,11 @@ def plot_fig1_architecture(out_path: Path) -> None:
     ax1 = axes[1]
     ax1.set_title("Switch Transformer Block (Top-1 MoE)", fontsize=12, fontweight="bold", pad=10)
     box(ax1, 3.0, 0.5, 4.0, 0.8, "Input x  [B, S, D] -> [T, D]", "#e2e8f0")
-    box(ax1, 2.5, 1.8, 5.0, 0.9, "LN + Causal Self-Attention + Residual", "#dbeafe")
+    box(ax1, 2.5, 1.8, 5.0, 0.9, "LN + Causal Self-Attention\n+ Residual", "#dbeafe", fs=8.8)
     box(ax1, 2.5, 3.2, 5.0, 0.9, "FP32 Router (Jitter + Softmax)\nTop-1 + First-Come Capacity C", "#ede9fe")
     box(ax1, 8.0, 3.2, 1.8, 0.9, "Aux Loss\n(pre-drop)", "#fee2e2", ec="#b91c1c")
     for idx in range(4):
-        box(ax1, 0.6 + idx * 2.25, 5.0, 1.9, 1.1, f"Expert {idx+1}\n(bmm slot C)", "#fef3c7")
+        box(ax1, 0.6 + idx * 2.25, 5.0, 1.9, 1.1, f"Expert {idx + 1}\n[C slots, bmm]", "#fef3c7", fs=8.5)
     box(ax1, 2.3, 6.9, 5.4, 0.85, "Gather * Gate  (dropped -> 0)", "#ffedd5")
     box(ax1, 2.8, 8.4, 4.4, 0.85, "Residual Add -> Output", "#dcfce7")
 
@@ -82,11 +95,17 @@ def plot_fig1_architecture(out_path: Path) -> None:
     arrow(ax1, 5.0, 7.75, 5.0, 8.4, color="#334155")
     ax1.annotate(
         "",
-        xy=(2.8, 8.8),
-        xytext=(2.5, 2.25),
-        arrowprops=dict(arrowstyle="->", lw=1.3, ls="--", connectionstyle="arc3,rad=-0.4", color="#dc2626"),
+        xy=(2.45, 8.30),
+        xytext=(-1.15, 2.75),
+        arrowprops=dict(arrowstyle="->", lw=1.3, ls="--", connectionstyle="arc3,rad=-0.12", color="#dc2626"),
     )
-    ax1.text(0.1, 7.8, "Overflow\npassthrough\n(y = 0)", fontsize=8, color="#b91c1c")
+    ax1.text(
+        -2.95,
+        4.10,
+        "Overflow tokens skip\nexpert compute (y = 0),\nthen pass via residual",
+        fontsize=7.5,
+        color="#b91c1c",
+    )
 
     fig.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)

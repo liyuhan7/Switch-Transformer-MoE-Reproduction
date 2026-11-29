@@ -1,0 +1,27 @@
+# Python 缓存与构建产物
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# 实验输出与下载的数据缓存
+outputs/
+data/raw/
+*.pt
+*.pth
+
+# 本地过程文件与 IDE
+local/
+.vscode/
+.idea/
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db

@@ -106,7 +106,7 @@ def build_benchmark_suite() -> list[tuple[str, ModelConfig]]:
         ("Dense-Wide (d_ff=1024)", base_wide),
     ]
     for n_exp in (2, 4, 8):
-        for impl in ("capacity", "loop"):
+        for impl in ("capacity", "grouped", "loop"):
             suite.append(
                 (
                     f"MoE-{n_exp} ({impl}, F=1.2)",
@@ -120,7 +120,14 @@ def build_benchmark_suite() -> list[tuple[str, ModelConfig]]:
                 replace(base_moe4, n_experts=4, capacity_factor=cf, moe_impl="capacity"),
             )
         )
+    suite.append(
+        (
+            "MoE-4 (grouped, F=2.0)",
+            replace(base_moe4, n_experts=4, capacity_factor=2.0, moe_impl="grouped"),
+        )
+    )
     suite.append(("MoE-4 Top-2 (capacity, F=1.2)", get_preset("R11").model))
+    suite.append(("MoE-4 Top-2 (grouped, F=1.2)", replace(get_preset("R11").model, moe_impl="grouped")))
     return suite
 
 

@@ -36,49 +36,82 @@ def test_three_execution_modes_are_numerically_equivalent(top_k: int) -> None:
 
     loop_mod = copy.deepcopy(base)
     loop_mod.moe_impl = "loop"
+    grouped_mod = copy.deepcopy(base)
+    grouped_mod.moe_impl = "grouped"
+    grouped_fb_mod = copy.deepcopy(base)
+    grouped_fb_mod.moe_impl = "grouped"
     ref_mod = copy.deepcopy(base)
 
     x_cap = torch.randn(bsz, seq_len, d_model, requires_grad=True)
     x_loop = x_cap.detach().clone().requires_grad_(True)
+    x_grp = x_cap.detach().clone().requires_grad_(True)
+    x_grp_fb = x_cap.detach().clone().requires_grad_(True)
     x_ref = x_cap.detach().clone().requires_grad_(True)
     grad_out = torch.randn(bsz, seq_len, d_model)
 
     y_cap, stats_cap = base(x_cap)
     y_loop, stats_loop = loop_mod(x_loop)
+    y_grp, stats_grp = grouped_mod(x_grp)
     assert stats_cap.drop_rate > 0.0
     assert stats_cap.drop_rate == pytest.approx(stats_loop.drop_rate)
+    assert stats_cap.drop_rate == pytest.approx(stats_grp.drop_rate)
+    assert stats_grp.slot_utilization == pytest.approx(1.0)
+
+    # Exercise explicit fallback path (_FallbackGroupedMM used on SM75 GPUs like T4)
+    routing_fb = grouped_fb_mod.router(x_grp_fb.reshape(-1, d_model), batch_size=bsz)
+    y_grp_fb = grouped_fb_mod._execute_grouped(
+        x_grp_fb.reshape(-1, d_model), routing_fb, force_fallback=True
+    ).view(bsz, seq_len, d_model)
 
     routing_ref = ref_mod.router(x_ref.reshape(-1, d_model))
     y_ref = reference_dispatch_forward(
         x_ref.reshape(-1, d_model), routing_ref, ref_mod.experts
     ).view(bsz, seq_len, d_model)
 
-    assert torch.allclose(y_cap, y_loop, atol=1e-5)
-    assert torch.allclose(y_cap, y_ref, atol=1e-5)
+    for y_other in (y_loop, y_grp, y_grp_fb, y_ref):
+        assert torch.allclose(y_cap, y_other, atol=1e-5)
 
     (y_cap * grad_out).sum().backward()
     (y_loop * grad_out).sum().backward()
+    (y_grp * grad_out).sum().backward()
+    (y_grp_fb * grad_out).sum().backward()
     (y_ref * grad_out).sum().backward()
 
     assert base.router.classifier.weight.grad is not None
     assert float(base.router.classifier.weight.grad.abs().max()) > 0.0
 
-    for g1, g2, g3 in [
-        (x_cap.grad, x_loop.grad, x_ref.grad),
-        (base.experts.w1.grad, loop_mod.experts.w1.grad, ref_mod.experts.w1.grad),
-        (base.experts.w2.grad, loop_mod.experts.w2.grad, ref_mod.experts.w2.grad),
+    for grads in [
+        (x_cap.grad, x_loop.grad, x_grp.grad, x_grp_fb.grad, x_ref.grad),
+        (
+            base.experts.w1.grad,
+            loop_mod.experts.w1.grad,
+            grouped_mod.experts.w1.grad,
+            grouped_fb_mod.experts.w1.grad,
+            ref_mod.experts.w1.grad,
+        ),
+        (
+            base.experts.w2.grad,
+            loop_mod.experts.w2.grad,
+            grouped_mod.experts.w2.grad,
+            grouped_fb_mod.experts.w2.grad,
+            ref_mod.experts.w2.grad,
+        ),
         (
             base.router.classifier.weight.grad,
             loop_mod.router.classifier.weight.grad,
+            grouped_mod.router.classifier.weight.grad,
+            grouped_fb_mod.router.classifier.weight.grad,
             ref_mod.router.classifier.weight.grad,
         ),
     ]:
-        assert g1 is not None and g2 is not None and g3 is not None
-        assert torch.allclose(g1, g2, atol=1e-5)
-        assert torch.allclose(g1, g3, atol=1e-5)
+        assert all(g is not None for g in grads)
+        ref_g = grads[0]
+        for other_g in grads[1:]:
+            assert torch.allclose(ref_g, other_g, atol=1e-5)
 
 
-def test_overflow_zero_output_and_residual_passthrough() -> None:
+@pytest.mark.parametrize("moe_impl", ["capacity", "grouped"])
+def test_overflow_zero_output_and_residual_passthrough(moe_impl: str) -> None:
     torch.manual_seed(7)
     cfg = ModelConfig(
         d_model=16,
@@ -92,7 +125,7 @@ def test_overflow_zero_output_and_residual_passthrough() -> None:
         capacity_factor=0.5,
         drop_tokens=True,
         router_jitter=0.0,
-        moe_impl="capacity",
+        moe_impl=moe_impl,
     )
     block = TransformerBlock(cfg)
     block.eval()
@@ -190,3 +223,25 @@ def test_router_jitter_does_not_corrupt_expert_input() -> None:
     y1, _ = ffn(x)
     y2, _ = ffn(x)
     assert torch.allclose(y1, y2, atol=1e-6)
+
+
+@pytest.mark.parametrize("force_fallback", [False, True])
+def test_grouped_mm_scalar_sum_backward_and_empty_experts(force_fallback: bool) -> None:
+    from models.expert import grouped_mm
+
+    torch.manual_seed(55)
+    # Expert 1 and Expert 3 receive zero tokens (empty groups)
+    a = torch.randn(10, 16, requires_grad=True)
+    b = torch.randn(4, 16, 32, requires_grad=True)
+    offs = torch.tensor([4, 4, 10, 10], dtype=torch.int32)
+
+    out = grouped_mm(a, b, offs, force_fallback=force_fallback)
+    assert out.shape == (10, 32)
+    # Scalar .sum().backward() produces stride-(0, 0) grad_output; must succeed cleanly
+    out.sum().backward()
+    assert a.grad is not None and b.grad is not None
+    assert torch.allclose(b.grad[1], torch.zeros_like(b.grad[1]))
+    assert torch.allclose(b.grad[3], torch.zeros_like(b.grad[3]))
+    assert float(b.grad[0].abs().max()) > 0.0
+    assert float(b.grad[2].abs().max()) > 0.0
+

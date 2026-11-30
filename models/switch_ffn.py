@@ -23,7 +23,7 @@ class SwitchStats:
 
 
 class SwitchFeedForward(nn.Module):
-    """Switch Transformer sparse FFN supporting `capacity` (bmm) and `loop` execution."""
+    """Switch Transformer sparse FFN supporting `capacity`, `grouped`, and `loop` execution."""
 
     def __init__(
         self,
@@ -37,10 +37,10 @@ class SwitchFeedForward(nn.Module):
         shuffle_batch_overflow: bool = False,
         router_jitter: float = 0.01,
         dropout: float = 0.1,
-        moe_impl: Literal["capacity", "loop"] = "capacity",
+        moe_impl: Literal["capacity", "loop", "grouped"] = "capacity",
     ) -> None:
         super().__init__()
-        if moe_impl not in ("capacity", "loop"):
+        if moe_impl not in ("capacity", "loop", "grouped"):
             raise ValueError(f"Unsupported moe_impl: {moe_impl!r}")
         self.d_model = d_model
         self.d_ff = d_ff
@@ -84,6 +84,48 @@ class SwitchFeedForward(nn.Module):
         gathered = out_buf[routing.slot]  # [T, k, D]
         return (gathered * routing.gate.unsqueeze(-1)).sum(dim=1)
 
+    def _execute_grouped(
+        self,
+        x_flat: torch.Tensor,
+        routing: Routing,
+        *,
+        force_fallback: bool = False,
+    ) -> torch.Tensor:
+        """Sort kept assignments by expert id and run variable-length grouped GEMM (no empty slots)."""
+        num_tokens, _ = x_flat.shape
+        top_k = routing.expert_idx.shape[1]
+
+        tok_ids = (
+            torch.arange(num_tokens, device=x_flat.device)
+            .unsqueeze(1)
+            .expand(num_tokens, top_k)
+            .reshape(-1)
+        )
+        keep_flat = routing.keep.reshape(-1)
+        kept_tok_ids = tok_ids[keep_flat]
+        if kept_tok_ids.numel() == 0:
+            return x_flat.new_zeros(x_flat.shape)
+
+        kept_experts = routing.expert_idx.reshape(-1)[keep_flat]
+        kept_gates = routing.gate.reshape(-1)[keep_flat]
+
+        order = torch.argsort(kept_experts, stable=False)
+        sorted_tok_ids = kept_tok_ids[order]
+        sorted_experts = kept_experts[order]
+        sorted_gates = kept_gates[order]
+
+        counts = torch.bincount(sorted_experts, minlength=self.n_experts)
+        offs = counts.cumsum(dim=0).to(torch.int32)
+
+        sorted_x = x_flat.index_select(0, sorted_tok_ids)
+        sorted_out = self.experts.forward_grouped(
+            sorted_x, offs, force_fallback=force_fallback
+        )
+        weighted = sorted_out * sorted_gates.unsqueeze(-1)
+        return x_flat.new_zeros(x_flat.shape).index_add(
+            0, sorted_tok_ids, weighted.to(x_flat.dtype)
+        )
+
     def _execute_loop(self, x_flat: torch.Tensor, routing: Routing) -> torch.Tensor:
         y_flat = x_flat.new_zeros(x_flat.shape)
         for expert_idx in range(self.n_experts):
@@ -104,6 +146,8 @@ class SwitchFeedForward(nn.Module):
 
         if self.moe_impl == "capacity":
             y_flat = self._execute_capacity(x_flat, routing)
+        elif self.moe_impl == "grouped":
+            y_flat = self._execute_grouped(x_flat, routing)
         else:
             y_flat = self._execute_loop(x_flat, routing)
 
@@ -118,8 +162,12 @@ class SwitchFeedForward(nn.Module):
             kept_total = int(routing.keep.sum().item())
             dropped_total = total_assignments - kept_total
             drop_rate = dropped_total / total_assignments if total_assignments > 0 else 0.0
-            total_slots = self.n_experts * routing.capacity
-            slot_utilization = kept_total / total_slots if total_slots > 0 else 0.0
+            if self.moe_impl == "grouped":
+                # Grouped GEMM computes strictly over kept tokens with zero empty-slot padding.
+                slot_utilization = 1.0 if kept_total > 0 else 0.0
+            else:
+                total_slots = self.n_experts * routing.capacity
+                slot_utilization = kept_total / total_slots if total_slots > 0 else 0.0
 
         stats = SwitchStats(
             aux_loss=aux_loss,

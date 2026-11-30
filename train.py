@@ -277,7 +277,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-steps", type=int, default=None)
     parser.add_argument("--eval-interval", type=int, default=None)
     parser.add_argument("--log-interval", type=int, default=None)
-    parser.add_argument("--moe-impl", choices=["capacity", "loop"], default=None)
+    parser.add_argument("--moe-impl", choices=["capacity", "loop", "grouped"], default=None)
     parser.add_argument(
         "--shuffle-batch-overflow",
         action="store_true",

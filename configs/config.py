@@ -22,7 +22,7 @@ class ModelConfig:
     drop_tokens: bool = True
     shuffle_batch_overflow: bool = False
     router_jitter: float = 0.01
-    moe_impl: Literal["capacity", "loop"] = "capacity"
+    moe_impl: Literal["capacity", "loop", "grouped"] = "capacity"
 
     def __post_init__(self) -> None:
         if self.d_model % self.n_heads != 0:
@@ -31,7 +31,7 @@ class ModelConfig:
             )
         if self.ffn_type not in ("dense", "switch"):
             raise ValueError(f"Unsupported ffn_type: {self.ffn_type!r}")
-        if self.moe_impl not in ("capacity", "loop"):
+        if self.moe_impl not in ("capacity", "loop", "grouped"):
             raise ValueError(f"Unsupported moe_impl: {self.moe_impl!r}")
         if self.ffn_type == "switch":
             if self.n_experts < 1:

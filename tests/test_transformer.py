@@ -27,8 +27,11 @@ def test_parameter_counts_match_spec_exact(run_id: str, expected_params: int) ->
     assert estimate_model_stats(cfg).total_params == expected_params
 
 
-@pytest.mark.parametrize("ffn_type", ["dense", "switch"])
-def test_causality_preserved_including_routing_overflow(ffn_type: str) -> None:
+@pytest.mark.parametrize(
+    ("ffn_type", "moe_impl"),
+    [("dense", "capacity"), ("switch", "capacity"), ("switch", "grouped")],
+)
+def test_causality_preserved_including_routing_overflow(ffn_type: str, moe_impl: str) -> None:
     torch.manual_seed(11)
     cfg = ModelConfig(
         vocab_size=65,
@@ -44,7 +47,7 @@ def test_causality_preserved_including_routing_overflow(ffn_type: str) -> None:
         capacity_factor=0.5,  # Guarantee token drops in switch mode
         drop_tokens=True,
         router_jitter=0.0,
-        moe_impl="capacity",
+        moe_impl=moe_impl,
     )
     model = TransformerLM(cfg)
     model.eval()
@@ -106,7 +109,8 @@ def test_batch_shuffle_overflow_preserves_intra_sequence_causality() -> None:
         assert diff < 1e-5
 
 
-def test_end_to_end_forward_backward_and_generate() -> None:
+@pytest.mark.parametrize("moe_impl", ["capacity", "grouped"])
+def test_end_to_end_forward_backward_and_generate(moe_impl: str) -> None:
     torch.manual_seed(21)
     cfg = ModelConfig(
         vocab_size=65,
@@ -117,6 +121,8 @@ def test_end_to_end_forward_backward_and_generate() -> None:
         d_ff=64,
         ffn_type="switch",
         n_experts=4,
+        shuffle_batch_overflow=True,
+        moe_impl=moe_impl,
     )
     model = TransformerLM(cfg)
     x = torch.randint(0, 65, (4, 16))

@@ -19,9 +19,9 @@ MoE_Achieve/
 ├── models/
 │   ├── attention.py            # 因果多头注意力（SDPA）
 │   ├── dense_ffn.py            # Dense FFN 基线
-│   ├── expert.py               # BatchedExperts（[N, D, D_ff] 3D 权重 bmm 并行 + 单专家接口）
-│   ├── router.py               # FP32 选择性精度 Router（Jitter、Top-1/Top-2、先到先得容量）
-│   ├── switch_ffn.py           # SwitchFeedForward（capacity 缓冲区主实现 + loop 对照实现）
+│   ├── expert.py               # BatchedExperts（3D 权重 bmm / 排序 Grouped GEMM / 单专家接口）
+│   ├── router.py               # FP32 选择性精度 Router（Jitter、Top-1/Top-2、先到先得与 Batch 维打乱）
+│   ├── switch_ffn.py           # SwitchFeedForward（capacity / grouped / loop 三后端实现）
 │   └── transformer.py          # 统一 Pre-LN TransformerLM 主干与截断正态初始化
 ├── losses/load_balance.py      # Switch 负载均衡损失与 CV / Max-Mean / 归一化熵诊断
 ├── utils/
@@ -68,8 +68,9 @@ python -m pytest -v tests/
 常用命令：
 
 ```bash
-# 运行单个实验（支持 --resume 断点续训）
+# 运行单个实验（支持 --resume 断点续训；可选 --moe-impl grouped 与 --shuffle-batch-overflow）
 python train.py --run R2 --seed 42 --output-dir outputs --resume
+python train.py --run R2 --moe-impl grouped --shuffle-batch-overflow --seed 42 --output-dir outputs --resume
 
 # 按实验组批量运行（自动去重共享的 R2）
 python train.py --exp E1 E2 E3 E4 --seed 42 --output-dir outputs --resume
@@ -80,7 +81,7 @@ python train.py --run R0 R1 R2 R5 --multi-seed --output-dir outputs --resume
 # 单独评估与文本采样（支持覆盖 --eval-capacity-factor）
 python evaluate.py --checkpoint outputs/checkpoints/R2_s42/best.pt --prompt "First Citizen:\n"
 
-# 单卡 T4 性能基准（Dense vs capacity vs loop 及 F 扫描）
+# 单卡性能基准（Dense vs capacity vs grouped vs loop 及 F 扫描）
 python benchmark.py --out outputs/logs/benchmark.json
 
 # 生成全部 7 张报告图表

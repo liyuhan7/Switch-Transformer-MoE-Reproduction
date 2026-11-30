@@ -34,6 +34,7 @@ class SwitchFeedForward(nn.Module):
         capacity_factor: float = 1.2,
         eval_capacity_factor: float | None = None,
         drop_tokens: bool = True,
+        shuffle_batch_overflow: bool = False,
         router_jitter: float = 0.01,
         dropout: float = 0.1,
         moe_impl: Literal["capacity", "loop"] = "capacity",
@@ -54,6 +55,7 @@ class SwitchFeedForward(nn.Module):
             capacity_factor=capacity_factor,
             eval_capacity_factor=eval_capacity_factor,
             drop_tokens=drop_tokens,
+            shuffle_batch_overflow=shuffle_batch_overflow,
             router_jitter=router_jitter,
         )
         self.experts = BatchedExperts(
@@ -96,7 +98,7 @@ class SwitchFeedForward(nn.Module):
     def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, SwitchStats]:
         bsz, seq_len, dim = x.shape
         x_flat = x.reshape(-1, dim)
-        routing = self.router(x_flat)
+        routing = self.router(x_flat, batch_size=bsz)
 
         aux_loss = load_balancing_loss(routing.probs, routing.expert_idx[:, 0])
 

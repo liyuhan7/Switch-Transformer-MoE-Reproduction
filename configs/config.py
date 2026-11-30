@@ -20,6 +20,7 @@ class ModelConfig:
     capacity_factor: float = 1.2
     eval_capacity_factor: float | None = None
     drop_tokens: bool = True
+    shuffle_batch_overflow: bool = False
     router_jitter: float = 0.01
     moe_impl: Literal["capacity", "loop"] = "capacity"
 

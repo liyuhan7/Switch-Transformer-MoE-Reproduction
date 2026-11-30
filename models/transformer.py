@@ -40,6 +40,7 @@ class TransformerBlock(nn.Module):
                 capacity_factor=cfg.capacity_factor,
                 eval_capacity_factor=cfg.eval_capacity_factor,
                 drop_tokens=cfg.drop_tokens,
+                shuffle_batch_overflow=cfg.shuffle_batch_overflow,
                 router_jitter=cfg.router_jitter,
                 dropout=cfg.dropout,
                 moe_impl=cfg.moe_impl,

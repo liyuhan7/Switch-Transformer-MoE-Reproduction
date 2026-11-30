@@ -278,6 +278,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--eval-interval", type=int, default=None)
     parser.add_argument("--log-interval", type=int, default=None)
     parser.add_argument("--moe-impl", choices=["capacity", "loop"], default=None)
+    parser.add_argument(
+        "--shuffle-batch-overflow",
+        action="store_true",
+        help="Permute batch order before overflow truncation (preserves intra-sequence causality)",
+    )
     parser.add_argument("--output-dir", type=str, default="outputs")
     parser.add_argument("--data-path", type=str, default="data/raw/input.txt")
     parser.add_argument("--device", type=str, default="auto")
@@ -323,6 +328,8 @@ def main() -> None:
                 train_cfg = replace(train_cfg, log_interval=args.log_interval)
             if args.moe_impl is not None:
                 model_cfg = replace(model_cfg, moe_impl=args.moe_impl)
+            if args.shuffle_batch_overflow:
+                model_cfg = replace(model_cfg, shuffle_batch_overflow=True)
 
             summary = run_training(
                 run_id=rid,

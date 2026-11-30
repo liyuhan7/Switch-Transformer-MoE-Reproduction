@@ -43,6 +43,7 @@ class Router(nn.Module):
         capacity_factor: float = 1.2,
         eval_capacity_factor: float | None = None,
         drop_tokens: bool = True,
+        shuffle_batch_overflow: bool = False,
         router_jitter: float = 0.01,
     ) -> None:
         super().__init__()
@@ -58,6 +59,7 @@ class Router(nn.Module):
             capacity_factor if eval_capacity_factor is None else eval_capacity_factor
         )
         self.drop_tokens = drop_tokens
+        self.shuffle_batch_overflow = shuffle_batch_overflow
         self.router_jitter = router_jitter
 
         self.classifier = nn.Linear(d_model, n_experts, bias=False)
@@ -68,10 +70,49 @@ class Router(nn.Module):
         cf = self.capacity_factor if self.training else self.eval_capacity_factor
         return max(1, math.ceil(num_tokens * self.top_k * cf / self.n_experts))
 
-    def forward(self, x_flat: torch.Tensor) -> Routing:
+    def _assign_positions(
+        self,
+        mask_flat: torch.Tensor,
+        idx_flat: torch.Tensor,
+        batch_size: int | None,
+        batch_perm: torch.Tensor | None = None,
+        inv_perm: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        """Compute 0-based within-expert slot indices, optionally permuting batch order only.
+
+        Permuting solely along the batch dimension preserves intra-sequence causal
+        order (0..S-1) so token (b, s) never depends on future tokens (b, s' > s),
+        while eliminating systematic overflow bias against trailing batch items.
+        """
+        if batch_perm is None or inv_perm is None or batch_size is None:
+            return cumsum_exclusive(mask_flat, dim=0).gather(1, idx_flat.unsqueeze(1)).squeeze(1)
+
+        seq_len = mask_flat.shape[0] // batch_size
+        mask_perm = mask_flat.view(batch_size, seq_len, self.n_experts)[batch_perm].reshape(
+            -1, self.n_experts
+        )
+        idx_perm = idx_flat.view(batch_size, seq_len)[batch_perm].reshape(-1)
+        pos_perm = cumsum_exclusive(mask_perm, dim=0).gather(1, idx_perm.unsqueeze(1)).squeeze(1)
+        return pos_perm.view(batch_size, seq_len)[inv_perm].reshape(-1)
+
+    def forward(self, x_flat: torch.Tensor, batch_size: int | None = None) -> Routing:
         num_tokens = x_flat.shape[0]
         orig_dtype = x_flat.dtype
         capacity = self._compute_capacity(num_tokens)
+
+        use_batch_shuffle = (
+            self.training
+            and self.shuffle_batch_overflow
+            and batch_size is not None
+            and batch_size > 1
+            and num_tokens % batch_size == 0
+        )
+        batch_perm: torch.Tensor | None = None
+        inv_perm: torch.Tensor | None = None
+        if use_batch_shuffle:
+            assert batch_size is not None
+            batch_perm = torch.randperm(batch_size, device=x_flat.device)
+            inv_perm = torch.argsort(batch_perm)
 
         with torch.amp.autocast(device_type=x_flat.device.type, enabled=False):
             x_fp32 = x_flat.float()
@@ -87,7 +128,9 @@ class Router(nn.Module):
             if self.top_k == 1:
                 gate_1, idx_1 = probs.max(dim=-1)
                 mask_1 = F.one_hot(idx_1, num_classes=self.n_experts).to(torch.long)
-                pos_1 = cumsum_exclusive(mask_1, dim=0).gather(1, idx_1.unsqueeze(1)).squeeze(1)
+                pos_1 = self._assign_positions(
+                    mask_1, idx_1, batch_size=batch_size, batch_perm=batch_perm, inv_perm=inv_perm
+                )
 
                 expert_idx = idx_1.unsqueeze(1)
                 pos = pos_1.unsqueeze(1)
@@ -106,15 +149,33 @@ class Router(nn.Module):
 
                 # First-choice assignments precede all second-choice assignments so
                 # second choices never displace first choices (GShard / lucidrains rule).
-                mask_cat = torch.cat([mask_1, mask_2], dim=0)
-                idx_cat = torch.cat([idx_1, idx_2], dim=0)
-                pos_cat = (
-                    cumsum_exclusive(mask_cat, dim=0)
-                    .gather(1, idx_cat.unsqueeze(1))
-                    .squeeze(1)
-                )
-                pos_1 = pos_cat[:num_tokens]
-                pos_2 = pos_cat[num_tokens:]
+                if batch_perm is not None and inv_perm is not None and batch_size is not None:
+                    seq_len = num_tokens // batch_size
+                    m1_p = mask_1.view(batch_size, seq_len, self.n_experts)[batch_perm].reshape(
+                        -1, self.n_experts
+                    )
+                    m2_p = mask_2.view(batch_size, seq_len, self.n_experts)[batch_perm].reshape(
+                        -1, self.n_experts
+                    )
+                    i1_p = idx_1.view(batch_size, seq_len)[batch_perm].reshape(-1)
+                    i2_p = idx_2.view(batch_size, seq_len)[batch_perm].reshape(-1)
+                    pos_cat = (
+                        cumsum_exclusive(torch.cat([m1_p, m2_p], dim=0), dim=0)
+                        .gather(1, torch.cat([i1_p, i2_p], dim=0).unsqueeze(1))
+                        .squeeze(1)
+                    )
+                    pos_1 = pos_cat[:num_tokens].view(batch_size, seq_len)[inv_perm].reshape(-1)
+                    pos_2 = pos_cat[num_tokens:].view(batch_size, seq_len)[inv_perm].reshape(-1)
+                else:
+                    mask_cat = torch.cat([mask_1, mask_2], dim=0)
+                    idx_cat = torch.cat([idx_1, idx_2], dim=0)
+                    pos_cat = (
+                        cumsum_exclusive(mask_cat, dim=0)
+                        .gather(1, idx_cat.unsqueeze(1))
+                        .squeeze(1)
+                    )
+                    pos_1 = pos_cat[:num_tokens]
+                    pos_2 = pos_cat[num_tokens:]
 
                 expert_idx = torch.stack([idx_1, idx_2], dim=1)
                 pos = torch.stack([pos_1, pos_2], dim=1)

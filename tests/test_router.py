@@ -65,3 +65,69 @@ def test_router_first_come_positions_and_capacity() -> None:
     router.drop_tokens = False
     routing_no_drop = router(x)
     assert bool(routing_no_drop.keep.all().item())
+
+
+def test_batch_shuffle_overflow_eliminates_trailing_bias_and_preserves_order() -> None:
+    torch.manual_seed(0)
+    bsz, seq_len, n_experts = 8, 4, 4
+    router = Router(
+        d_model=4,
+        n_experts=n_experts,
+        capacity_factor=0.5,  # C = ceil(32 * 0.5 / 4) = 4 -> exactly 1 sequence fits
+        drop_tokens=True,
+        shuffle_batch_overflow=True,
+        router_jitter=0.0,
+    )
+    with torch.no_grad():
+        router.classifier.weight.zero_()
+        router.classifier.weight[0, 0] = 10.0  # Every token routes to expert 0
+
+    x = torch.zeros(bsz * seq_len, 4)
+    x[:, 0] = 1.0
+
+    # Eval mode must remain deterministic (no batch shuffle)
+    router.eval()
+    r_eval1 = router(x, batch_size=bsz)
+    r_eval2 = router(x, batch_size=bsz)
+    assert torch.equal(r_eval1.pos, r_eval2.pos)
+    keep_eval = r_eval1.keep.view(bsz, seq_len)
+    assert bool(keep_eval[0].all().item()) and not bool(keep_eval[1:].any().item())
+
+    # Train mode shuffles batch order only: every sequence preserves intra-sequence 0..S-1 order
+    router.train()
+    kept_counts = torch.zeros(bsz, dtype=torch.long)
+    for _ in range(160):
+        r = router(x, batch_size=bsz)
+        pos_2d = r.pos.view(bsz, seq_len)
+        # Within every sequence, slot indices must strictly increase by 1 across positions 0..S-1
+        diffs = pos_2d[:, 1:] - pos_2d[:, :-1]
+        assert torch.all(diffs == 1)
+        kept_counts += r.keep.view(bsz, seq_len).all(dim=1).long()
+
+    # Every batch index gets kept (no starvation of trailing batch elements)
+    assert int(kept_counts.min().item()) > 0
+    assert int(kept_counts.sum().item()) == 160
+
+
+def test_batch_shuffle_overflow_top2_preserves_first_choice_priority() -> None:
+    torch.manual_seed(7)
+    bsz, seq_len = 6, 8
+    router = Router(
+        d_model=8,
+        n_experts=4,
+        top_k=2,
+        capacity_factor=1.0,
+        drop_tokens=True,
+        shuffle_batch_overflow=True,
+        router_jitter=0.0,
+    )
+    router.train()
+    x = torch.randn(bsz * seq_len, 8)
+    routing = router(x, batch_size=bsz)
+
+    for expert_id in range(4):
+        p1 = routing.pos[:, 0][routing.expert_idx[:, 0] == expert_id]
+        p2 = routing.pos[:, 1][routing.expert_idx[:, 1] == expert_id]
+        if p1.numel() > 0 and p2.numel() > 0:
+            assert int(p2.min().item()) > int(p1.max().item())
+

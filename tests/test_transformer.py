@@ -64,6 +64,48 @@ def test_causality_preserved_including_routing_overflow(ffn_type: str) -> None:
     assert max_diff < 1e-5
 
 
+def test_batch_shuffle_overflow_preserves_intra_sequence_causality() -> None:
+    cfg = ModelConfig(
+        vocab_size=65,
+        seq_len=16,
+        d_model=32,
+        n_layers=2,
+        n_heads=4,
+        d_ff=64,
+        dropout=0.0,
+        ffn_type="switch",
+        n_experts=4,
+        top_k=1,
+        capacity_factor=0.5,
+        drop_tokens=True,
+        shuffle_batch_overflow=True,
+        router_jitter=0.0,
+        moe_impl="capacity",
+    )
+    torch.manual_seed(17)
+    model = TransformerLM(cfg)
+    model.train()  # Batch-dimension shuffle is active during training
+
+    x1 = torch.randint(0, cfg.vocab_size, (4, 16))
+    for target_seq in range(4):
+        x2 = x1.clone()
+        x2[target_seq, -1] = (x2[target_seq, -1] + 1) % cfg.vocab_size
+
+        # Same seed ensures identical batch permutation pi; mutating token S-1 of target_seq
+        # must never leak into positions 0..S-2 of target_seq.
+        with torch.no_grad():
+            torch.manual_seed(999)
+            out1 = model(x1)
+            torch.manual_seed(999)
+            out2 = model(x2)
+
+        assert any(s.drop_rate > 0.0 for s in out1.layer_stats)
+        diff = float(
+            (out1.logits[target_seq, :-1, :] - out2.logits[target_seq, :-1, :]).abs().max().item()
+        )
+        assert diff < 1e-5
+
+
 def test_end_to_end_forward_backward_and_generate() -> None:
     torch.manual_seed(21)
     cfg = ModelConfig(

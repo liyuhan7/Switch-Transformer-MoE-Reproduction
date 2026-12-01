@@ -64,31 +64,34 @@ python -m pytest -v tests/
 | `R5` / `R6` / `R7` | Switch MoE-4（`alpha = 0 / 0.001 / 0.1`） | E3 |
 | `R8` / `R9` / `R10` | Switch MoE-4（`F = 1.0 / 1.5 / 2.0`） | E4 |
 | `R11` | MoE-4 Top-2 路由（可选） | E5 |
+| `R12` / `R13` / `R14` | L4 专项：全优化 `grouped + batch_shuffle`（`F=1.2 / 1.0`）与关闭 FP32 Router 选择性精度消融 | E6 |
 
 常用命令：
 
 ```bash
-# 运行单个实验（支持 --resume 断点续训；可选 --moe-impl grouped 与 --shuffle-batch-overflow）
+# 运行单个实验（L4 自动启用原生 BF16 + TF32 + Fused AdamW；T4 自动回落 FP16 + GradScaler）
 python train.py --run R2 --seed 42 --output-dir outputs --resume
-python train.py --run R2 --moe-impl grouped --shuffle-batch-overflow --seed 42 --output-dir outputs --resume
+python train.py --run R12 --amp-dtype auto --compile --seed 42 --output-dir outputs --resume
 
-# 按实验组批量运行（自动去重共享的 R2）
+# 按实验组批量运行（支持 E1-E6 或 ALL）
 python train.py --exp E1 E2 E3 E4 --seed 42 --output-dir outputs --resume
+python train.py --exp E5 E6 --amp-dtype auto --seed 42 --output-dir outputs_l4 --resume
 
 # 对关键对照运行补充多随机种子 (42, 1337, 2026)
-python train.py --run R0 R1 R2 R5 --multi-seed --output-dir outputs --resume
+python train.py --run R0 R1 R2 R5 R12 --multi-seed --output-dir outputs_l4 --resume
 
-# 单独评估与文本采样（支持覆盖 --eval-capacity-factor）
+# 单独评估与文本采样（支持覆盖 --eval-capacity-factor 与 --amp-dtype）
 python evaluate.py --checkpoint outputs/checkpoints/R2_s42/best.pt --prompt "First Citizen:\n"
 
-# 单卡性能基准（Dense vs capacity vs grouped vs loop 及 F 扫描）
-python benchmark.py --out outputs/logs/benchmark.json
+# 单卡性能基准（core 套件 + L4 大宽度效率拐点 scale 套件；可选 --compile）
+python benchmark.py --suite all --amp-dtype auto --out outputs/logs/benchmark.json
 
-# 生成全部 7 张报告图表
+# 生成全部报告图表（含 Fig. 8 宽度效率拐点与 Fig. 9 E6 消融）
 python -m utils.plotting --logs-dir outputs/logs --out-dir outputs/figures
 ```
 
-在 Google Colab 中可直接打开 [notebooks/moe_experiment.ipynb](notebooks/moe_experiment.ipynb) 一键运行并挂载 Google Drive 持久化日志与权重。
+- T4 完整基线实验见 [notebooks/moe_experiment.ipynb](notebooks/moe_experiment.ipynb)。
+- **NVIDIA L4（`sm_89`, 24 GB）** 升级实验与深度补全见 [notebooks/l4_experiment.ipynb](notebooks/l4_experiment.ipynb)。
 
 ## 限制说明
 

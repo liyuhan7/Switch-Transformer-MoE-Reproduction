@@ -22,6 +22,7 @@ from configs.config import (
 from data.dataset import load_tiny_shakespeare, sample_train_batch
 from evaluate import aggregate_layer_metrics, evaluate_model
 from models.transformer import TransformerLM
+from utils.amp import build_adamw, resolve_amp_runtime, unwrap_model
 from utils.metrics import JSONLLogger, compute_lr, estimate_model_stats
 from utils.seed import set_seed
 
@@ -36,15 +37,16 @@ def _save_checkpoint(
     scaler: torch.amp.GradScaler,
     train_cfg: TrainConfig,
 ) -> None:
+    raw_model = unwrap_model(model)
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(
         {
             "run_id": run_id,
             "step": step,
             "best_val_ce": best_val_ce,
-            "model_config": model.cfg.to_dict(),
+            "model_config": raw_model.cfg.to_dict(),
             "train_config": train_cfg.to_dict(),
-            "model_state_dict": model.state_dict(),
+            "model_state_dict": raw_model.state_dict(),
             "optimizer_state_dict": optimizer.state_dict(),
             "scaler_state_dict": scaler.state_dict(),
         },
@@ -64,19 +66,26 @@ def run_training(
     device = torch.device(
         ("cuda" if torch.cuda.is_available() else "cpu") if device_str == "auto" else device_str
     )
-    amp_enabled = train_cfg.use_amp and device.type == "cuda"
+    amp = resolve_amp_runtime(
+        device,
+        amp_dtype=train_cfg.amp_dtype,
+        use_amp=train_cfg.use_amp,
+        allow_tf32=train_cfg.allow_tf32,
+    )
 
     data = load_tiny_shakespeare(data_path)
     model_cfg = replace(model_cfg, vocab_size=data.vocab_size)
-    model = TransformerLM(model_cfg).to(device)
+    raw_model = TransformerLM(model_cfg).to(device)
     stats_est = estimate_model_stats(model_cfg)
 
-    optimizer = torch.optim.AdamW(
-        model.configure_optimizer_groups(train_cfg.weight_decay),
+    optimizer = build_adamw(
+        raw_model.configure_optimizer_groups(train_cfg.weight_decay),
         lr=train_cfg.lr,
         betas=train_cfg.betas,
+        device=device,
+        prefer_fused=train_cfg.fused_optimizer,
     )
-    scaler = torch.amp.GradScaler("cuda", enabled=amp_enabled)
+    scaler = torch.amp.GradScaler("cuda", enabled=amp.use_grad_scaler)
 
     run_tag = f"{run_id}_s{train_cfg.seed}"
     out_root = Path(train_cfg.output_dir)
@@ -84,15 +93,25 @@ def run_training(
     log_path = out_root / "logs" / f"{run_tag}.jsonl"
     logger = JSONLLogger(log_path)
 
+    gpu_name = torch.cuda.get_device_name(device) if device.type == "cuda" else "cpu"
+    compute_cap = (
+        list(torch.cuda.get_device_capability(device)) if device.type == "cuda" else None
+    )
+
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     (ckpt_dir / "config.json").write_text(
         json.dumps(
             {
                 "run_id": run_id,
                 "run_tag": run_tag,
+                "gpu_name": gpu_name,
+                "compute_capability": compute_cap,
+                "resolved_amp_dtype": amp.dtype_name,
+                "use_grad_scaler": amp.use_grad_scaler,
+                "tf32_enabled": amp.tf32_enabled,
                 "model": model_cfg.to_dict(),
                 "train": train_cfg.to_dict(),
-                "total_params": model.count_parameters(),
+                "total_params": raw_model.count_parameters(),
                 "active_params": stats_est.active_params,
                 "forward_flops_per_token": stats_est.forward_flops_per_token,
             },
@@ -107,13 +126,20 @@ def run_training(
     last_ckpt = ckpt_dir / "last.pt"
     if resume and last_ckpt.exists():
         ckpt = torch.load(last_ckpt, map_location=device, weights_only=False)
-        model.load_state_dict(ckpt["model_state_dict"])
+        state_dict = ckpt["model_state_dict"]
+        if any(k.startswith("_orig_mod.") for k in state_dict):
+            state_dict = {k.removeprefix("_orig_mod."): v for k, v in state_dict.items()}
+        raw_model.load_state_dict(state_dict)
         optimizer.load_state_dict(ckpt["optimizer_state_dict"])
-        if "scaler_state_dict" in ckpt:
+        if "scaler_state_dict" in ckpt and amp.use_grad_scaler:
             scaler.load_state_dict(ckpt["scaler_state_dict"])
         start_step = int(ckpt["step"])
         best_val_ce = float(ckpt.get("best_val_ce", float("inf")))
         print(f"[{run_tag}] Resumed from step {start_step} (best_val_ce={best_val_ce:.4f})")
+
+    model: Any = raw_model
+    if train_cfg.compile_model and hasattr(torch, "compile"):
+        model = torch.compile(raw_model)
 
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
@@ -122,12 +148,15 @@ def run_training(
     tokens_per_step = train_cfg.batch_size * model_cfg.seq_len
 
     print(
-        f"[{run_tag}] device={device} amp={amp_enabled} ffn={model_cfg.ffn_type} "
-        f"params={model.count_parameters():,} active={stats_est.active_params:,} "
+        f"[{run_tag}] gpu={gpu_name} amp={amp.dtype_name} scaler={amp.use_grad_scaler} "
+        f"tf32={amp.tf32_enabled} compile={train_cfg.compile_model} "
+        f"ffn={model_cfg.ffn_type}({model_cfg.moe_impl}) router_fp32={model_cfg.router_fp32} "
+        f"batch_shuffle={model_cfg.shuffle_batch_overflow} "
+        f"params={raw_model.count_parameters():,} active={stats_est.active_params:,} "
         f"steps={start_step}->{train_cfg.max_steps}"
     )
 
-    model.train()
+    raw_model.train()
     for step in range(start_step + 1, train_cfg.max_steps + 1):
         lr = compute_lr(step - 1, train_cfg)
         for group in optimizer.param_groups:
@@ -143,16 +172,26 @@ def run_training(
         )
 
         optimizer.zero_grad(set_to_none=True)
-        with torch.amp.autocast(device_type=device.type, dtype=torch.float16, enabled=amp_enabled):
+        with torch.amp.autocast(
+            device_type=device.type,
+            dtype=amp.torch_dtype,
+            enabled=amp.enabled,
+        ):
             out = model(x, targets=y, aux_loss_coef=train_cfg.aux_loss_coef)
             assert out.loss is not None and out.ce_loss is not None
 
-        scaler.scale(out.loss).backward()
-        if train_cfg.grad_clip > 0.0:
-            scaler.unscale_(optimizer)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), train_cfg.grad_clip)
-        scaler.step(optimizer)
-        scaler.update()
+        if amp.use_grad_scaler:
+            scaler.scale(out.loss).backward()
+            if train_cfg.grad_clip > 0.0:
+                scaler.unscale_(optimizer)
+                torch.nn.utils.clip_grad_norm_(raw_model.parameters(), train_cfg.grad_clip)
+            scaler.step(optimizer)
+            scaler.update()
+        else:
+            out.loss.backward()
+            if train_cfg.grad_clip > 0.0:
+                torch.nn.utils.clip_grad_norm_(raw_model.parameters(), train_cfg.grad_clip)
+            optimizer.step()
 
         if device.type == "cuda":
             torch.cuda.synchronize(device)
@@ -199,12 +238,13 @@ def run_training(
         should_eval = (step % train_cfg.eval_interval == 0) or (step == train_cfg.max_steps)
         if should_eval:
             val_metrics = evaluate_model(
-                model=model,
+                model=raw_model,
                 val_ids=data.val_ids,
                 batch_size=train_cfg.batch_size,
                 seq_len=model_cfg.seq_len,
                 device=device,
                 use_amp=train_cfg.use_amp,
+                amp_dtype=train_cfg.amp_dtype,
             )
             peak_mem_mb = (
                 float(torch.cuda.max_memory_allocated(device) / (1024**2))
@@ -283,6 +323,20 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Permute batch order before overflow truncation (preserves intra-sequence causality)",
     )
+    parser.add_argument(
+        "--no-router-fp32",
+        action="store_true",
+        help="Disable FP32 selective precision inside Router (for Paper Table 2 ablation)",
+    )
+    parser.add_argument(
+        "--amp-dtype",
+        choices=["auto", "bf16", "fp16", "fp32"],
+        default="auto",
+        help="Mixed-precision dtype (`auto` picks native bf16 on L4/Ampere+ and fp16 on T4)",
+    )
+    parser.add_argument("--compile", action="store_true", help="Enable torch.compile(model)")
+    parser.add_argument("--no-tf32", action="store_true", help="Disable TF32 on Ampere/Ada GPUs")
+    parser.add_argument("--no-fused-adam", action="store_true", help="Disable fused AdamW on CUDA")
     parser.add_argument("--output-dir", type=str, default="outputs")
     parser.add_argument("--data-path", type=str, default="data/raw/input.txt")
     parser.add_argument("--device", type=str, default="auto")
@@ -319,6 +373,10 @@ def main() -> None:
                 seed=seed,
                 output_dir=args.output_dir,
                 use_amp=not args.no_amp,
+                amp_dtype=args.amp_dtype,
+                allow_tf32=not args.no_tf32,
+                compile_model=args.compile,
+                fused_optimizer=not args.no_fused_adam,
             )
             if args.max_steps is not None:
                 train_cfg = replace(train_cfg, max_steps=args.max_steps)
@@ -330,6 +388,8 @@ def main() -> None:
                 model_cfg = replace(model_cfg, moe_impl=args.moe_impl)
             if args.shuffle_batch_overflow:
                 model_cfg = replace(model_cfg, shuffle_batch_overflow=True)
+            if args.no_router_fp32:
+                model_cfg = replace(model_cfg, router_fp32=False)
 
             summary = run_training(
                 run_id=rid,

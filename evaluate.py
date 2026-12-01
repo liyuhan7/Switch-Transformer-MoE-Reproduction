@@ -13,6 +13,7 @@ from configs.config import ModelConfig
 from data.dataset import iter_val_batches, load_tiny_shakespeare
 from losses.load_balance import routing_diagnostics
 from models.transformer import TransformerLM
+from utils.amp import AmpDtypeName, resolve_amp_runtime, unwrap_model
 
 
 def aggregate_layer_metrics(
@@ -66,11 +67,13 @@ def evaluate_model(
     seq_len: int,
     device: torch.device,
     use_amp: bool = True,
+    amp_dtype: AmpDtypeName = "auto",
 ) -> dict[str, Any]:
     """Evaluate model across all fixed non-overlapping full validation batches."""
-    was_training = model.training
-    model.eval()
-    amp_enabled = use_amp and device.type == "cuda"
+    raw_model = unwrap_model(model)
+    was_training = raw_model.training
+    raw_model.eval()
+    amp = resolve_amp_runtime(device, amp_dtype=amp_dtype, use_amp=use_amp)
 
     total_ce = 0.0
     num_batches = 0
@@ -83,10 +86,10 @@ def evaluate_model(
         for x, y in iter_val_batches(val_ids, batch_size=batch_size, seq_len=seq_len, device=device):
             with torch.amp.autocast(
                 device_type=device.type,
-                dtype=torch.float16,
-                enabled=amp_enabled,
+                dtype=amp.torch_dtype,
+                enabled=amp.enabled,
             ):
-                out = model(x, targets=y, aux_loss_coef=0.0)
+                out = raw_model(x, targets=y, aux_loss_coef=0.0)
 
             assert out.ce_loss is not None
             total_ce += float(out.ce_loss.item())
@@ -106,7 +109,7 @@ def evaluate_model(
                     slot_utils.append(st.slot_utilization)
     finally:
         if was_training:
-            model.train()
+            raw_model.train()
 
     mean_ce = total_ce / max(1, num_batches)
     ppl = math.exp(min(mean_ce, 50.0))
@@ -135,7 +138,10 @@ def load_model_from_checkpoint(
     ckpt = torch.load(checkpoint_path, map_location=device, weights_only=False)
     model_cfg = ModelConfig.from_dict(ckpt["model_config"])
     model = TransformerLM(model_cfg).to(device)
-    model.load_state_dict(ckpt["model_state_dict"])
+    state_dict = ckpt["model_state_dict"]
+    if any(k.startswith("_orig_mod.") for k in state_dict):
+        state_dict = {k.removeprefix("_orig_mod."): v for k, v in state_dict.items()}
+    model.load_state_dict(state_dict)
     return model, ckpt
 
 
@@ -146,6 +152,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--eval-capacity-factor", type=float, default=None)
     parser.add_argument("--device", type=str, default="auto")
+    parser.add_argument("--amp-dtype", choices=["auto", "bf16", "fp16", "fp32"], default="auto")
     parser.add_argument("--no-amp", action="store_true")
     parser.add_argument("--save-json", type=str, default=None)
     parser.add_argument("--prompt", type=str, default=None, help="Optional text prompt for sampling")
@@ -173,6 +180,7 @@ def main() -> None:
         seq_len=model.cfg.seq_len,
         device=device,
         use_amp=not args.no_amp,
+        amp_dtype=args.amp_dtype,
     )
     metrics["checkpoint"] = str(args.checkpoint)
     metrics["run_id"] = ckpt.get("run_id", "unknown")

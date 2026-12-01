@@ -336,7 +336,8 @@ def plot_fig7_benchmark(logs_dir: Path, out_path: Path) -> bool:
     if not bench_path.exists():
         return False
     payload = json.loads(bench_path.read_text(encoding="utf-8"))
-    results = payload.get("results", [])
+    all_results = payload.get("results", [])
+    results = [r for r in all_results if r.get("suite", "core") == "core"]
     if not results:
         return False
 
@@ -365,7 +366,122 @@ def plot_fig7_benchmark(logs_dir: Path, out_path: Path) -> bool:
     for ax in axes:
         ax.grid(axis="x", alpha=0.3)
 
-    fig.suptitle(f"Single-GPU Benchmark ({payload.get('device', 'unknown')})", fontsize=12, fontweight="bold")
+    hw = payload.get("gpu_name") or payload.get("device", "unknown")
+    amp_tag = payload.get("amp_dtype", "")
+    title = f"Single-GPU Benchmark ({hw}" + (f", {amp_tag}" if amp_tag else "") + ")"
+    fig.suptitle(title, fontsize=12, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return True
+
+
+def plot_fig8_scale_crossover(logs_dir: Path, out_path: Path) -> bool:
+    import matplotlib.pyplot as plt
+
+    bench_path = logs_dir / "benchmark.json"
+    if not bench_path.exists():
+        return False
+    payload = json.loads(bench_path.read_text(encoding="utf-8"))
+    scale_rows = [r for r in payload.get("results", []) if r.get("suite") == "scale"]
+    if not scale_rows:
+        return False
+
+    tiers = list(dict.fromkeys(r["tier"] for r in scale_rows))
+    series_keys = [
+        ("Dense", "#64748b", "o"),
+        ("Dense-Wide (4x)", "#ef4444", "s"),
+        ("MoE-4 (capacity)", "#3b82f6", "^"),
+        ("MoE-4 (grouped)", "#10b981", "D"),
+    ]
+    ms_by_series: dict[str, list[float]] = {k: [] for k, _, _ in series_keys}
+    for tier in tiers:
+        by_lbl = {r["label"]: r for r in scale_rows if r["tier"] == tier}
+        for name, _, _ in series_keys:
+            row = by_lbl.get(f"[{tier}] {name}")
+            ms_by_series[name].append(float(row["step_time_ms"]) if row else float("nan"))
+
+    x = np.arange(len(tiers))
+    fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.5), dpi=200)
+    for name, color, marker in series_keys:
+        axes[0].plot(x, ms_by_series[name], marker=marker, color=color, lw=2.0, label=name)
+    axes[0].set_xticks(x)
+    axes[0].set_xticklabels(tiers)
+    axes[0].set_xlabel("Model Width Tier (6 layers, seq_len=128)")
+    axes[0].set_ylabel("Step Time (ms, lower is better)")
+    axes[0].set_title("Step Latency Across Width Scales")
+    axes[0].grid(alpha=0.3)
+    axes[0].legend(fontsize=8.5)
+
+    wide_ms = np.asarray(ms_by_series["Dense-Wide (4x)"], dtype=np.float64)
+    cap_sp = wide_ms / np.asarray(ms_by_series["MoE-4 (capacity)"], dtype=np.float64)
+    grp_sp = wide_ms / np.asarray(ms_by_series["MoE-4 (grouped)"], dtype=np.float64)
+    axes[1].plot(x, cap_sp, marker="^", color="#3b82f6", lw=2.0, label="MoE-4 (capacity) vs Dense-Wide")
+    axes[1].plot(x, grp_sp, marker="D", color="#10b981", lw=2.0, label="MoE-4 (grouped) vs Dense-Wide")
+    axes[1].axhline(1.0, color="#ef4444", ls="--", lw=1.3, label="Parity (1.0x)")
+    for xi, v in zip(x, grp_sp):
+        if np.isfinite(v):
+            axes[1].text(xi, v + 0.03, f"{v:.2f}x", ha="center", va="bottom", fontsize=8.5, color="#065f46")
+    axes[1].set_xticks(x)
+    axes[1].set_xticklabels(tiers)
+    axes[1].set_xlabel("Model Width Tier")
+    axes[1].set_ylabel("Speedup over Param-Matched Dense-Wide (>1 = faster)")
+    axes[1].set_title("Single-GPU Speedup Crossover")
+    axes[1].grid(alpha=0.3)
+    axes[1].legend(fontsize=8.5)
+
+    hw = payload.get("gpu_name") or payload.get("device", "unknown")
+    fig.suptitle(f"Width-Scaling Efficiency Crossover ({hw}, {payload.get('amp_dtype', '')})", fontsize=12, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return True
+
+
+def plot_fig9_e6_ablation(logs_dir: Path, out_path: Path, seed: int = 42) -> bool:
+    import matplotlib.pyplot as plt
+
+    runs = [
+        ("R2", "R2\n(cap, F=1.2)"),
+        ("R12", "R12\n(grp+shuf, F=1.2)"),
+        ("R14", "R14\n(no FP32 router)"),
+        ("R8", "R8\n(cap, F=1.0)"),
+        ("R13", "R13\n(grp+shuf, F=1.0)"),
+    ]
+    labels, ppls, drops = [], [], []
+    has_e6 = False
+    for rid, lbl in runs:
+        best = _best_val_record(_load_run_records(logs_dir, rid, seed))
+        if best is None:
+            continue
+        if rid in ("R12", "R13", "R14"):
+            has_e6 = True
+        labels.append(lbl)
+        ppls.append(float(best["ppl"]))
+        drops.append(float(best["drop_rate"]) * 100.0)
+    if not has_e6:
+        return False
+
+    x = np.arange(len(labels))
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.2), dpi=200)
+    b0 = axes[0].bar(x, ppls, color="#3b82f6", width=0.55)
+    for bar, v in zip(b0, ppls):
+        axes[0].text(bar.get_x() + bar.get_width() / 2, v, f"{v:.3f}", ha="center", va="bottom", fontsize=8.5)
+    axes[0].set_xticks(x)
+    axes[0].set_xticklabels(labels, fontsize=8.5)
+    axes[0].set_ylabel("Best Val PPL")
+    axes[0].set_title("Validation PPL Comparison (E6)")
+    axes[0].grid(axis="y", alpha=0.3)
+
+    b1 = axes[1].bar(x, drops, color="#f59e0b", width=0.55)
+    for bar, v in zip(b1, drops):
+        axes[1].text(bar.get_x() + bar.get_width() / 2, v, f"{v:.2f}%", ha="center", va="bottom", fontsize=8.5)
+    axes[1].set_xticks(x)
+    axes[1].set_xticklabels(labels, fontsize=8.5)
+    axes[1].set_ylabel("Val Token Drop Rate (%)")
+    axes[1].set_title("Validation Drop Rate (E6)")
+    axes[1].grid(axis="y", alpha=0.3)
+
     fig.tight_layout()
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
@@ -389,6 +505,8 @@ def generate_all_figures(logs_dir: str | Path = "outputs/logs", out_dir: str | P
         ("fig5_load_balance_ablation.png", lambda p: plot_fig5_load_balance_ablation(logs_path, p, seed=seed)),
         ("fig6_capacity_factor.png", lambda p: plot_fig6_capacity_factor(logs_path, p, seed=seed)),
         ("fig7_benchmark.png", lambda p: plot_fig7_benchmark(logs_path, p)),
+        ("fig8_l4_scale_crossover.png", lambda p: plot_fig8_scale_crossover(logs_path, p)),
+        ("fig9_l4_e6_ablation.png", lambda p: plot_fig9_e6_ablation(logs_path, p, seed=seed)),
     ]
     for filename, fn in tasks:
         target = out_path / filename

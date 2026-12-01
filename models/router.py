@@ -127,14 +127,23 @@ class Router(nn.Module):
                 logits = F.linear(x_route, self.classifier.weight.float())
                 probs = F.softmax(logits, dim=-1)
         else:
-            x_route = x_flat
-            if self.training and self.router_jitter > 0.0:
-                noise = torch.empty_like(x_route).uniform_(
-                    1.0 - self.router_jitter, 1.0 + self.router_jitter
-                )
-                x_route = x_route * noise
-            logits = self.classifier(x_route)
-            probs = F.softmax(logits, dim=-1)
+            # True low-precision router (Paper Table 2 ablation): disable autocast's implicit
+            # FP32 promotion on CUDA softmax so both linear and softmax actually run in low_dtype.
+            dev_type = x_flat.device.type
+            low_dtype = (
+                torch.get_autocast_dtype(dev_type)
+                if torch.is_autocast_enabled(dev_type)
+                else x_flat.dtype
+            )
+            with torch.amp.autocast(device_type=dev_type, enabled=False):
+                x_route = x_flat.to(dtype=low_dtype)
+                if self.training and self.router_jitter > 0.0:
+                    noise = torch.empty_like(x_route).uniform_(
+                        1.0 - self.router_jitter, 1.0 + self.router_jitter
+                    )
+                    x_route = x_route * noise
+                logits = F.linear(x_route, self.classifier.weight.to(dtype=low_dtype))
+                probs = F.softmax(logits, dim=-1, dtype=low_dtype)
 
         with torch.amp.autocast(device_type=x_flat.device.type, enabled=False):
             prob_dtype = probs.dtype

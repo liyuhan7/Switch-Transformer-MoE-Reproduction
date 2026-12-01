@@ -36,6 +36,7 @@ class SwitchFeedForward(nn.Module):
         drop_tokens: bool = True,
         shuffle_batch_overflow: bool = False,
         router_jitter: float = 0.01,
+        router_fp32: bool = True,
         dropout: float = 0.1,
         moe_impl: Literal["capacity", "loop", "grouped"] = "capacity",
     ) -> None:
@@ -57,6 +58,7 @@ class SwitchFeedForward(nn.Module):
             drop_tokens=drop_tokens,
             shuffle_batch_overflow=shuffle_batch_overflow,
             router_jitter=router_jitter,
+            router_fp32=router_fp32,
         )
         self.experts = BatchedExperts(
             n_experts=n_experts,

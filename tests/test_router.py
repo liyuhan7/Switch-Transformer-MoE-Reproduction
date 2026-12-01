@@ -10,17 +10,29 @@ from models.router import Router  # noqa: E402
 def test_router_selective_precision_under_autocast() -> None:
     torch.manual_seed(0)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    amp_dtype = torch.float16 if device.type == "cuda" else torch.bfloat16
+    amp_dtype = (
+        (torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16)
+        if device.type == "cuda"
+        else torch.bfloat16
+    )
 
-    router = Router(d_model=32, n_experts=4, capacity_factor=1.2, router_jitter=0.0).to(device)
+    router_fp32 = Router(
+        d_model=32, n_experts=4, capacity_factor=1.2, router_jitter=0.0, router_fp32=True
+    ).to(device)
+    router_low = Router(
+        d_model=32, n_experts=4, capacity_factor=1.2, router_jitter=0.0, router_fp32=False
+    ).to(device)
     x = torch.randn(64, 32, device=device, dtype=amp_dtype)
 
     with torch.amp.autocast(device_type=device.type, dtype=amp_dtype):
-        routing = router(x)
+        r_fp32 = router_fp32(x)
+        r_low = router_low(x)
 
-    assert routing.probs.dtype == torch.float32
-    assert routing.gate.dtype == amp_dtype
-    assert torch.allclose(routing.probs.sum(dim=-1), torch.ones(64, device=device), atol=1e-5)
+    assert r_fp32.probs.dtype == torch.float32
+    assert r_fp32.gate.dtype == amp_dtype
+    assert torch.allclose(r_fp32.probs.sum(dim=-1), torch.ones(64, device=device), atol=1e-5)
+    assert r_low.probs.dtype == amp_dtype
+    assert r_low.gate.dtype == amp_dtype
 
 
 def test_router_jitter_train_vs_eval() -> None:

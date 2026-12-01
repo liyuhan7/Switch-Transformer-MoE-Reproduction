@@ -22,6 +22,7 @@ class ModelConfig:
     drop_tokens: bool = True
     shuffle_batch_overflow: bool = False
     router_jitter: float = 0.01
+    router_fp32: bool = True
     moe_impl: Literal["capacity", "loop", "grouped"] = "capacity"
 
     def __post_init__(self) -> None:
@@ -69,6 +70,10 @@ class TrainConfig:
     grad_clip: float = 1.0
     aux_loss_coef: float = 0.01
     use_amp: bool = True
+    amp_dtype: Literal["auto", "bf16", "fp16", "fp32"] = "auto"
+    allow_tf32: bool = True
+    compile_model: bool = False
+    fused_optimizer: bool = True
     seed: int = 42
     output_dir: str = "outputs"
 
@@ -80,6 +85,8 @@ class TrainConfig:
             raise ValueError(f"max_steps must be >= 1, got {self.max_steps}")
         if self.aux_loss_coef < 0:
             raise ValueError(f"aux_loss_coef must be >= 0, got {self.aux_loss_coef}")
+        if self.amp_dtype not in ("auto", "bf16", "fp16", "fp32"):
+            raise ValueError(f"Unsupported amp_dtype: {self.amp_dtype!r}")
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -192,6 +199,38 @@ def _build_presets() -> dict[str, ExperimentPreset]:
             model=replace(base_switch, top_k=2),
             train=replace(base_train),
         ),
+        ExperimentPreset(
+            run_id="R12",
+            name="moe4_l4_opt",
+            description="Switch MoE-4 with L4 optimizations (grouped GEMM, batch shuffle, BF16+FP32 router)",
+            model=replace(base_switch, moe_impl="grouped", shuffle_batch_overflow=True, router_fp32=True),
+            train=replace(base_train, amp_dtype="auto"),
+        ),
+        ExperimentPreset(
+            run_id="R13",
+            name="moe4_cf1.0_opt",
+            description="Switch MoE-4 F=1.0 with batch-dimension overflow shuffle + grouped GEMM",
+            model=replace(
+                base_switch,
+                capacity_factor=1.0,
+                moe_impl="grouped",
+                shuffle_batch_overflow=True,
+                router_fp32=True,
+            ),
+            train=replace(base_train, amp_dtype="auto"),
+        ),
+        ExperimentPreset(
+            run_id="R14",
+            name="moe4_no_selective_prec",
+            description="Switch MoE-4 ablation without FP32 router selective precision (Paper Table 2)",
+            model=replace(
+                base_switch,
+                moe_impl="grouped",
+                shuffle_batch_overflow=True,
+                router_fp32=False,
+            ),
+            train=replace(base_train, amp_dtype="auto"),
+        ),
     ]
     return {p.run_id: p for p in presets}
 
@@ -204,6 +243,7 @@ EXPERIMENT_RUNS: dict[str, tuple[str, ...]] = {
     "E3": ("R5", "R6", "R2", "R7"),
     "E4": ("R8", "R2", "R9", "R10"),
     "E5": ("R2", "R11"),
+    "E6": ("R2", "R8", "R12", "R13", "R14"),
 }
 
 MULTI_SEED_RUNS: tuple[str, ...] = ("R0", "R1", "R2", "R5")

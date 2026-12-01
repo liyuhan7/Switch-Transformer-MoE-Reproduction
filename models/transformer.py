@@ -42,6 +42,7 @@ class TransformerBlock(nn.Module):
                 drop_tokens=cfg.drop_tokens,
                 shuffle_batch_overflow=cfg.shuffle_batch_overflow,
                 router_jitter=cfg.router_jitter,
+                router_fp32=cfg.router_fp32,
                 dropout=cfg.dropout,
                 moe_impl=cfg.moe_impl,
             )

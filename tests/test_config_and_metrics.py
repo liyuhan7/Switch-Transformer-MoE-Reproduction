@@ -20,13 +20,17 @@ from utils.seed import set_seed
 
 def test_presets_cover_all_spec_runs() -> None:
     presets = list_presets()
-    assert [p.run_id for p in presets] == [f"R{i}" for i in range(12)]
+    assert [p.run_id for p in presets] == [f"R{i}" for i in range(15)]
     assert get_experiment_runs("E1") == ("R0", "R1", "R2")
     assert get_experiment_runs("E2") == ("R0", "R3", "R2", "R4")
     assert get_experiment_runs("E3") == ("R5", "R6", "R2", "R7")
     assert get_experiment_runs("E4") == ("R8", "R2", "R9", "R10")
     assert get_experiment_runs("E5") == ("R2", "R11")
-    assert set(EXPERIMENT_RUNS) == {"E1", "E2", "E3", "E4", "E5"}
+    assert get_experiment_runs("E6") == ("R2", "R8", "R12", "R13", "R14")
+    assert set(EXPERIMENT_RUNS) == {"E1", "E2", "E3", "E4", "E5", "E6"}
+    assert get_preset("R12").model.moe_impl == "grouped"
+    assert get_preset("R12").model.shuffle_batch_overflow is True
+    assert get_preset("R14").model.router_fp32 is False
 
 
 def test_config_roundtrip_and_validation() -> None:

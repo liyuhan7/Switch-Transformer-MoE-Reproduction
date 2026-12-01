@@ -45,6 +45,7 @@ class Router(nn.Module):
         drop_tokens: bool = True,
         shuffle_batch_overflow: bool = False,
         router_jitter: float = 0.01,
+        router_fp32: bool = True,
     ) -> None:
         super().__init__()
         if top_k not in (1, 2):
@@ -61,6 +62,7 @@ class Router(nn.Module):
         self.drop_tokens = drop_tokens
         self.shuffle_batch_overflow = shuffle_batch_overflow
         self.router_jitter = router_jitter
+        self.router_fp32 = router_fp32
 
         self.classifier = nn.Linear(d_model, n_experts, bias=False)
 
@@ -114,17 +116,28 @@ class Router(nn.Module):
             batch_perm = torch.randperm(batch_size, device=x_flat.device)
             inv_perm = torch.argsort(batch_perm)
 
-        with torch.amp.autocast(device_type=x_flat.device.type, enabled=False):
-            x_fp32 = x_flat.float()
+        if self.router_fp32:
+            with torch.amp.autocast(device_type=x_flat.device.type, enabled=False):
+                x_route = x_flat.float()
+                if self.training and self.router_jitter > 0.0:
+                    noise = torch.empty_like(x_route).uniform_(
+                        1.0 - self.router_jitter, 1.0 + self.router_jitter
+                    )
+                    x_route = x_route * noise
+                logits = F.linear(x_route, self.classifier.weight.float())
+                probs = F.softmax(logits, dim=-1)
+        else:
+            x_route = x_flat
             if self.training and self.router_jitter > 0.0:
-                noise = torch.empty_like(x_fp32).uniform_(
+                noise = torch.empty_like(x_route).uniform_(
                     1.0 - self.router_jitter, 1.0 + self.router_jitter
                 )
-                x_fp32 = x_fp32 * noise
-
-            logits = F.linear(x_fp32, self.classifier.weight.float())
+                x_route = x_route * noise
+            logits = self.classifier(x_route)
             probs = F.softmax(logits, dim=-1)
 
+        with torch.amp.autocast(device_type=x_flat.device.type, enabled=False):
+            prob_dtype = probs.dtype
             if self.top_k == 1:
                 gate_1, idx_1 = probs.max(dim=-1)
                 mask_1 = F.one_hot(idx_1, num_classes=self.n_experts).to(torch.long)
@@ -135,7 +148,7 @@ class Router(nn.Module):
                 expert_idx = idx_1.unsqueeze(1)
                 pos = pos_1.unsqueeze(1)
                 keep = pos < capacity
-                gate_fp32 = gate_1.unsqueeze(1) * keep.to(torch.float32)
+                gate_raw = gate_1.unsqueeze(1) * keep.to(prob_dtype)
             else:
                 gate_1, idx_1 = probs.max(dim=-1)
                 mask_1 = F.one_hot(idx_1, num_classes=self.n_experts).to(torch.long)
@@ -180,7 +193,7 @@ class Router(nn.Module):
                 expert_idx = torch.stack([idx_1, idx_2], dim=1)
                 pos = torch.stack([pos_1, pos_2], dim=1)
                 keep = pos < capacity
-                gate_fp32 = torch.stack([g1, g2], dim=1) * keep.to(torch.float32)
+                gate_raw = torch.stack([g1, g2], dim=1) * keep.to(prob_dtype)
 
             garbage_row = self.n_experts * capacity
             slot = torch.where(
@@ -189,7 +202,7 @@ class Router(nn.Module):
                 torch.full_like(pos, garbage_row),
             )
 
-        gate = gate_fp32.to(dtype=orig_dtype)
+        gate = gate_raw.to(dtype=orig_dtype)
         return Routing(
             expert_idx=expert_idx,
             gate=gate,

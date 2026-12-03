@@ -269,6 +269,7 @@ def plot_fig5_load_balance_ablation(logs_dir: Path, out_path: Path, seed: int = 
         bars = axes[2].bar(lbls, ppls, color="#6366f1", width=0.5)
         for bar, v in zip(bars, ppls):
             axes[2].text(bar.get_x() + bar.get_width() / 2, v, f"{v:.2f}", ha="center", va="bottom", fontsize=8.5)
+        axes[2].set_ylim(0.0, max(ppls) * 1.13)
     axes[2].set_ylabel("Best Val PPL")
     axes[2].set_title("Validation PPL vs alpha (E3)")
     axes[2].grid(axis="y", alpha=0.3)
@@ -419,16 +420,20 @@ def plot_fig8_scale_crossover(logs_dir: Path, out_path: Path) -> bool:
     axes[1].plot(x, cap_sp, marker="^", color="#3b82f6", lw=2.0, label="MoE-4 (capacity) vs Dense-Wide")
     axes[1].plot(x, grp_sp, marker="D", color="#10b981", lw=2.0, label="MoE-4 (grouped) vs Dense-Wide")
     axes[1].axhline(1.0, color="#ef4444", ls="--", lw=1.3, label="Parity (1.0x)")
+    for xi, v in zip(x, cap_sp):
+        if np.isfinite(v):
+            axes[1].text(xi, v + 0.03, f"{v:.2f}x", ha="center", va="bottom", fontsize=8.5, fontweight="bold", color="#1d4ed8")
     for xi, v in zip(x, grp_sp):
         if np.isfinite(v):
-            axes[1].text(xi, v + 0.03, f"{v:.2f}x", ha="center", va="bottom", fontsize=8.5, color="#065f46")
+            axes[1].text(xi, v - 0.04, f"{v:.2f}x", ha="center", va="top", fontsize=8.5, color="#065f46")
+    axes[1].set_ylim(0.24, 1.38)
     axes[1].set_xticks(x)
     axes[1].set_xticklabels(tiers)
     axes[1].set_xlabel("Model Width Tier")
     axes[1].set_ylabel("Speedup over Param-Matched Dense-Wide (>1 = faster)")
     axes[1].set_title("Single-GPU Speedup Crossover")
     axes[1].grid(alpha=0.3)
-    axes[1].legend(fontsize=8.5)
+    axes[1].legend(loc="upper left", fontsize=8.5)
 
     hw = payload.get("gpu_name") or payload.get("device", "unknown")
     fig.suptitle(f"Width-Scaling Efficiency Crossover ({hw}, {payload.get('amp_dtype', '')})", fontsize=12, fontweight="bold")
@@ -442,11 +447,11 @@ def plot_fig9_e6_ablation(logs_dir: Path, out_path: Path, seed: int = 42) -> boo
     import matplotlib.pyplot as plt
 
     runs = [
-        ("R2", "R2\n(cap, F=1.2)"),
-        ("R12", "R12\n(grp+shuf, F=1.2)"),
-        ("R14", "R14\n(no FP32 router)"),
-        ("R8", "R8\n(cap, F=1.0)"),
-        ("R13", "R13\n(grp+shuf, F=1.0)"),
+        ("R2", "R2\ncapacity\nF=1.2"),
+        ("R12", "R12\ngrp+shuf\nF=1.2"),
+        ("R14", "R14\ngrp+shuf\nBF16 router"),
+        ("R8", "R8\ncapacity\nF=1.0"),
+        ("R13", "R13\ngrp+shuf\nF=1.0"),
     ]
     labels, ppls, drops = [], [], []
     has_e6 = False
@@ -463,25 +468,117 @@ def plot_fig9_e6_ablation(logs_dir: Path, out_path: Path, seed: int = 42) -> boo
         return False
 
     x = np.arange(len(labels))
-    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.2), dpi=200)
-    b0 = axes[0].bar(x, ppls, color="#3b82f6", width=0.55)
+    fig, axes = plt.subplots(1, 2, figsize=(12.8, 4.5), dpi=200)
+    b0 = axes[0].bar(x, ppls, color="#3b82f6", width=0.52)
     for bar, v in zip(b0, ppls):
         axes[0].text(bar.get_x() + bar.get_width() / 2, v, f"{v:.3f}", ha="center", va="bottom", fontsize=8.5)
+    axes[0].set_ylim(0.0, max(ppls) * 1.13)
     axes[0].set_xticks(x)
     axes[0].set_xticklabels(labels, fontsize=8.5)
     axes[0].set_ylabel("Best Val PPL")
     axes[0].set_title("Validation PPL Comparison (E6)")
     axes[0].grid(axis="y", alpha=0.3)
 
-    b1 = axes[1].bar(x, drops, color="#f59e0b", width=0.55)
+    b1 = axes[1].bar(x, drops, color="#f59e0b", width=0.52)
     for bar, v in zip(b1, drops):
         axes[1].text(bar.get_x() + bar.get_width() / 2, v, f"{v:.2f}%", ha="center", va="bottom", fontsize=8.5)
+    axes[1].set_ylim(0.0, max(drops) * 1.16)
     axes[1].set_xticks(x)
     axes[1].set_xticklabels(labels, fontsize=8.5)
     axes[1].set_ylabel("Val Token Drop Rate (%)")
     axes[1].set_title("Validation Drop Rate (E6)")
     axes[1].grid(axis="y", alpha=0.3)
 
+    fig.tight_layout()
+    fig.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return True
+
+
+def plot_fig10_compile_comparison(logs_dir: Path, out_path: Path) -> bool:
+    import matplotlib.pyplot as plt
+
+    eager_path = logs_dir / "benchmark.json"
+    comp_path = logs_dir / "benchmark_compiled.json"
+    if not (eager_path.exists() and comp_path.exists()):
+        return False
+
+    eager_payload = json.loads(eager_path.read_text(encoding="utf-8"))
+    comp_payload = json.loads(comp_path.read_text(encoding="utf-8"))
+    eager_rows = [r for r in eager_payload.get("results", []) if r.get("suite") == "scale"]
+    comp_rows = [r for r in comp_payload.get("results", []) if r.get("suite") == "scale"]
+    if not (eager_rows and comp_rows):
+        return False
+
+    tiers = list(dict.fromkeys(r["tier"] for r in eager_rows))
+    series = [
+        ("Dense", "#64748b", "o"),
+        ("Dense-Wide (4x)", "#ef4444", "s"),
+        ("MoE-4 (capacity)", "#3b82f6", "^"),
+        ("MoE-4 (grouped)", "#10b981", "D"),
+    ]
+    eager_map = {r["label"]: float(r["step_time_ms"]) for r in eager_rows}
+    comp_map = {r["label"]: float(r["step_time_ms"]) for r in comp_rows}
+
+    x = np.arange(len(tiers))
+    width = 0.20
+    fig, axes = plt.subplots(1, 2, figsize=(14.2, 4.8), dpi=200)
+
+    # Panel 1: torch.compile relative speedup (Eager / Compiled)
+    max_sp = 1.0
+    for idx, (name, color, _) in enumerate(series):
+        ratios = []
+        for tier in tiers:
+            lbl = f"[{tier}] {name}"
+            e_ms = eager_map.get(lbl, float("nan"))
+            c_ms = comp_map.get(lbl, float("nan"))
+            ratios.append(e_ms / c_ms if np.isfinite(e_ms) and np.isfinite(c_ms) and c_ms > 0 else float("nan"))
+        max_sp = max(max_sp, *(v for v in ratios if np.isfinite(v)))
+        offset = (idx - 1.5) * width
+        bars = axes[0].bar(x + offset, ratios, width=width, color=color, alpha=0.88, label=name)
+        for bar, val in zip(bars, ratios):
+            if np.isfinite(val):
+                axes[0].text(
+                    bar.get_x() + bar.get_width() / 2,
+                    val + 0.025,
+                    f"{val:.2f}",
+                    ha="center",
+                    va="bottom",
+                    fontsize=7.3,
+                )
+    axes[0].axhline(1.0, color="#0f172a", ls="--", lw=1.2, label="Parity (1.0x)")
+    axes[0].set_ylim(0.0, max_sp * 1.18)
+    axes[0].set_xticks(x)
+    axes[0].set_xticklabels(tiers)
+    axes[0].set_xlabel("Model Width Tier (6 layers, seq_len=128)")
+    axes[0].set_ylabel("torch.compile Speedup (Eager / Compiled)")
+    axes[0].set_title("Relative Speedup from torch.compile (>1 = faster)")
+    axes[0].grid(axis="y", alpha=0.3)
+    axes[0].legend(loc="upper right", fontsize=8.0, ncol=2)
+
+    # Panel 2: Step Latency Eager (solid) vs Compiled (dashed) for Wide & MoE-4
+    all_lat: list[float] = []
+    for name, color, marker in series[1:]:
+        e_vals = [eager_map.get(f"[{t}] {name}", float("nan")) for t in tiers]
+        c_vals = [comp_map.get(f"[{t}] {name}", float("nan")) for t in tiers]
+        all_lat.extend(v for v in e_vals + c_vals if np.isfinite(v))
+        axes[1].plot(x, e_vals, marker=marker, color=color, lw=2.0, ls="-", label=f"{name} (eager)")
+        axes[1].plot(x, c_vals, marker=marker, color=color, lw=1.8, ls="--", alpha=0.82, label=f"{name} (compile)")
+    axes[1].set_ylim(min(all_lat) * 0.75, max(all_lat) * 1.24)
+    axes[1].set_xticks(x)
+    axes[1].set_xticklabels(tiers)
+    axes[1].set_xlabel("Model Width Tier")
+    axes[1].set_ylabel("Step Time (ms, lower is better)")
+    axes[1].set_title("Eager vs Compiled Step Latency")
+    axes[1].grid(alpha=0.3)
+    axes[1].legend(loc="upper left", fontsize=7.8, ncol=2)
+
+    hw = eager_payload.get("gpu_name") or eager_payload.get("device", "unknown")
+    fig.suptitle(
+        f"torch.compile Impact Across MoE Implementations ({hw}, {eager_payload.get('amp_dtype', '')})",
+        fontsize=12,
+        fontweight="bold",
+    )
     fig.tight_layout()
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
@@ -507,6 +604,7 @@ def generate_all_figures(logs_dir: str | Path = "outputs/logs", out_dir: str | P
         ("fig7_benchmark.png", lambda p: plot_fig7_benchmark(logs_path, p)),
         ("fig8_l4_scale_crossover.png", lambda p: plot_fig8_scale_crossover(logs_path, p)),
         ("fig9_l4_e6_ablation.png", lambda p: plot_fig9_e6_ablation(logs_path, p, seed=seed)),
+        ("fig10_l4_compile_comparison.png", lambda p: plot_fig10_compile_comparison(logs_path, p)),
     ]
     for filename, fn in tasks:
         target = out_path / filename
@@ -518,7 +616,7 @@ def generate_all_figures(logs_dir: str | Path = "outputs/logs", out_dir: str | P
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate all 7 report figures from experiment logs.")
+    parser = argparse.ArgumentParser(description="Generate all report figures from experiment logs.")
     parser.add_argument("--logs-dir", type=str, default="outputs/logs")
     parser.add_argument("--out-dir", type=str, default="outputs/figures")
     parser.add_argument("--seed", type=int, default=42)

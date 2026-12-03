@@ -266,7 +266,7 @@ $$
 ### 4.1 目录结构
 
 ```text
-MoE_Achieve/
+Switch-Transformer-MoE-Reproduction/
 ├── SPEC.md
 ├── README.md                   # 运行命令与结果摘要
 ├── requirements.txt            # torch, numpy, matplotlib, tqdm, pytest

@@ -78,12 +78,12 @@ Switch 层的计算可以拆开：
 论文的实验条件是 TPU 多核、Encoder-Decoder、掩码语言建模。换到单张 T4、Decoder-only、自回归语言建模，有六个地方需要自己决定。
 
 **A1 容量分组粒度：整批一组。**
-论文的容量按 `tokens_per_core` 计算（Eq. 3，Fig. 16），即每个计算核心对本地 Token 独立路由。单卡训练相当于只有一个核心，所以整批 $T = B \times S = 2048$ 个 Token 为一组，这才是对论文的直接映射。另一个理由是统计稳定性：组太小时，即使路由完全均匀，也会因随机波动产生丢弃（下表为多项分布 2000 次仿真）。整批一组时，$F \ge 1.2$ 下的丢弃基本只来自路由失衡，E3 和 E4 的丢弃率因此可以直接读作“负载是否均衡”。
+论文的容量按 `tokens_per_core` 计算（Eq. 3，Fig. 16），即每个计算核心对本地 Token 独立路由。单卡训练相当于只有一个核心，所以整批 $T = B \times S = 2048$ 个 Token 为一组，这才是对论文的直接映射。另一个理由是统计稳定性：组太小时，即使路由完全均匀，也会因随机波动产生丢弃（下表为多项分布 2000 次仿真）。整批一组时， $F \ge 1.2$ 下的丢弃基本只来自路由失衡，E3 和 E4 的丢弃率因此可以直接读作“负载是否均衡”。
 
 | 分组大小 | $N=4, F=1.0$ | $N=4, F=1.2$ | $N=8, F=1.0$ | $N=8, F=1.2$ |
 | --- | ---: | ---: | ---: | ---: |
-| 每序列一组，$T_g = 64$（lucidrains 默认） | 8.59% | 1.46% | 12.84% | 4.54% |
-| 整批一组，$T_g = 2048$（本项目） | 1.51% | 0.00% | 2.35% | 0.00% |
+| 每序列一组， $T_g = 64$（lucidrains 默认） | 8.59% | 1.46% | 12.84% | 4.54% |
+| 整批一组， $T_g = 2048$（本项目） | 1.51% | 0.00% | 2.35% | 0.00% |
 
 **A2 溢出顺序：按 (batch, position) 展平顺序先到先得，以保证因果性。**
 这是原论文不需要考虑、Decoder-only 必须考虑的问题。一个 Token 是否被丢弃，取决于同组内排在它前面的 Token 占了多少槽位。如果排序或随机打乱用到了同一序列中**后面位置**的 Token，那么位置 $s$ 的输出就依赖未来 Token 的路由结果，因果语言模型被破坏。
@@ -95,7 +95,7 @@ Switch 层的计算可以拆开：
 该性质由因果性单元测试覆盖（第 7 节）。
 
 **A3 执行方式：容量缓冲区 + 批量矩阵乘为主实现。**
-三种执行方式在同一个路由决策下输出相同，开销不同（每 Token、每层 FFN 子层前向，相对 Dense FFN 的有效计算量 $4 D D_{\text{ff}}$；$N=4, F=1.2, T=2048, D_{\text{ff}}=256$）：
+三种执行方式在同一个路由决策下输出相同，开销不同（每 Token、每层 FFN 子层前向，相对 Dense FFN 的有效计算量 $4 D D_{\text{ff}}$； $N=4, F=1.2, T=2048, D_{\text{ff}}=256$）：
 
 | 执行方式 | 专家实际计算量 | 分发/合并开销 | 其他开销 | 用途 |
 | --- | --- | --- | --- | --- |
@@ -106,7 +106,7 @@ Switch 层的计算可以拆开：
 容量缓冲区保留了论文的计算模型：每个专家固定处理 $C$ 个槽位，空槽位也参与计算。这样 $F$ 带来的额外计算可以在单卡上真实测到（E4、基准测试）。因为专家没有偏置项，空槽位输入为 0、输出也为 0，不影响结果。
 
 **A4 评估与生成。**
-容量与丢弃依赖批次组成，因此验证集使用固定切块、固定批大小（与训练相同的 $32 \times 64$），保证不同实验在完全相同的 Token 分组上比较。文本生成演示时 $B=1$、上下文很短，容量统计没有意义，此时关闭丢弃（$C = T$）。
+容量与丢弃依赖批次组成，因此验证集使用固定切块、固定批大小（与训练相同的 $32 \times 64$），保证不同实验在完全相同的 Token 分组上比较。文本生成演示时 $B=1$、上下文很短，容量统计没有意义，此时关闭丢弃（ $C = T$）。
 
 **A5 精度：FP16 代替 bfloat16。**
 T4 没有原生 bfloat16 Tensor Core，训练使用 FP16 自动混合精度加 `GradScaler`。论文的选择性精度照样适用：Router 的输入转换、线性层、Softmax 和辅助损失全部在 FP32 下计算，门控值再转回激活精度。
@@ -118,11 +118,11 @@ T4 没有原生 bfloat16 Tensor Core，训练使用 FP16 自动混合精度加 `
 
 | 参考 | 采用的内容 | 不采用的内容及原因 |
 | --- | --- | --- |
-| 论文（[arXiv:2101.03961](https://arxiv.org/abs/2101.03961)） | 全部算法语义：Eq. 1–6、溢出直通、选择性精度、乘法噪声、初始化、$\alpha = 0.01$、每层单独计算辅助损失 | dense dispatch 只作为测试参考（A3） |
+| 论文（[arXiv:2101.03961](https://arxiv.org/abs/2101.03961)） | 全部算法语义：Eq. 1–6、溢出直通、选择性精度、乘法噪声、初始化、 $\alpha = 0.01$、每层单独计算辅助损失 | dense dispatch 只作为测试参考（A3） |
 | Hugging Face [`modeling_switch_transformers.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/switch_transformers/modeling_switch_transformers.py) | 用于交叉核对语义：Router 在 FP32 下计算、`cumsum` 先到先得、溢出置零、噪声只乘在 Router 输入上 | HF 把各层 Router 输出拼接后算一次辅助损失（相当于把不同层的第 $i$ 个专家视为同一个），我们按论文“每个 Switch 层各自加一项”实现 |
 | [`lucidrains/mixture-of-experts`](https://github.com/lucidrains/mixture-of-experts) | 专家权重堆叠为 $[N, D, D_{\text{ff}}]$ 后批量计算；用排他前缀和计算槽位号；训练/评估容量因子分开；Top-2 时首选专家优先占槽 | dense dispatch `einsum`（开销见 A3）；每序列一组（随机丢弃见 A1）；最小容量常数与 `second_policy` 系列选项（本项目实验不需要）；它没有 FP32 Router 与路由噪声 |
-| [labml.ai Switch Transformer](https://nn.labml.ai/transformers/switch/index.html) | 基准规模：$D=128$、6 层、4 头、$D_{\text{ff}}=256$、4 个专家、序列长 64、批大小 32、$F=1.2$；按专家循环的写法作为对照实现 | 被丢弃的 Token 输出 $p \cdot \mathrm{LN}(x)$ 而非 0（偏离论文）；`randperm` 随机丢弃（破坏因果性，见 A2）；模型缺少位置编码 |
-| [nanoGPT `shakespeare_char`](https://github.com/karpathy/nanoGPT/blob/master/config/train_shakespeare_char.py) | 数据预处理（65 个字符，前 90% / 后 10% 切分）；小型字符级模型的训练配方（学习率 1e-3 余弦衰减到 1e-4、$\beta_2 = 0.99$、短 warmup） | — |
+| [labml.ai Switch Transformer](https://nn.labml.ai/transformers/switch/index.html) | 基准规模： $D=128$、6 层、4 头、 $D_{\text{ff}}=256$、4 个专家、序列长 64、批大小 32、 $F=1.2$；按专家循环的写法作为对照实现 | 被丢弃的 Token 输出 $p \cdot \mathrm{LN}(x)$ 而非 0（偏离论文）；`randperm` 随机丢弃（破坏因果性，见 A2）；模型缺少位置编码 |
+| [nanoGPT `shakespeare_char`](https://github.com/karpathy/nanoGPT/blob/master/config/train_shakespeare_char.py) | 数据预处理（65 个字符，前 90% / 后 10% 切分）；小型字符级模型的训练配方（学习率 1e-3 余弦衰减到 1e-4、 $\beta_2 = 0.99$、短 warmup） | — |
 
 ---
 
@@ -147,10 +147,10 @@ T4 没有原生 bfloat16 Tensor Core，训练使用 FP16 自动混合精度加 `
 训练时对 Router 的输入乘上均匀噪声（论文 App. C 的 input jitter），评估时 $u = \mathbf{1}$。噪声只进入 Router，专家看到的仍是原始 $x_t$：
 
 $$
-\tilde{x}_t = \operatorname{fp32}(x_t) \odot u_t, \qquad u_t \sim \mathcal{U}(1 - \epsilon, 1 + \epsilon)^{D}
+\tilde{x}_t = \mathrm{fp32}(x_t) \odot u_t, \qquad u_t \sim \mathcal{U}(1 - \epsilon, 1 + \epsilon)^{D}
 $$
 
-无偏置线性层加 Softmax（Eq. 1），$W_r \in \mathbb{R}^{N \times D}$：
+无偏置线性层加 Softmax（Eq. 1）， $W_r \in \mathbb{R}^{N \times D}$：
 
 $$
 p_{t,i} = \frac{\exp\left((W_r \tilde{x}_t)_i\right)}{\sum_{j=1}^{N} \exp\left((W_r \tilde{x}_t)_j\right)}
@@ -175,31 +175,31 @@ $$
 按展平顺序先到先得，Token $t$ 在专家 $e_t$ 中的槽位号等于排在它前面、选了同一专家的 Token 个数。实现上对 one-hot 掩码 $M_{t,i} = \mathbf{1}\lbrace e_t = i \rbrace$ 沿 Token 维做排他前缀和：
 
 $$
-\operatorname{pos}_t = \sum_{t' \lt t} M_{t', e_t}, \qquad k_t = \mathbf{1}\lbrace \operatorname{pos}_t \lt C \rbrace
+\mathrm{pos}_t = \sum_{t' \lt t} M_{t', e_t}, \qquad k_t = \mathbf{1}\lbrace \mathrm{pos}_t \lt C \rbrace
 $$
 
-$\operatorname{pos}_t$ 只依赖 $t' \lt t$ 的路由结果，这是 2.4 节 A2 中因果性的来源。
+$\mathrm{pos}_t$ 只依赖 $t' \lt t$ 的路由结果，这是 2.4 节 A2 中因果性的来源。
 
 ### 3.4 输出与溢出直通
 
 Switch FFN 对 Token $t$ 的输出为：
 
 $$
-y_t = k_t \, g_t \, E_{e_t}(x_t), \qquad E_i(x) = W_{2,i}^{\top} \operatorname{Dropout}\left(\operatorname{ReLU}\left(W_{1,i}^{\top} x\right)\right)
+y_t = k_t \, g_t \, E_{e_t}(x_t), \qquad E_i(x) = W_{2,i}^{\top} \mathrm{Dropout}\left(\mathrm{ReLU}\left(W_{1,i}^{\top} x\right)\right)
 $$
 
-其中 $W_{1,i} \in \mathbb{R}^{D \times D_{\text{ff}}}$，$W_{2,i} \in \mathbb{R}^{D_{\text{ff}} \times D}$，无偏置，结构与 Dense FFN 完全相同。被丢弃的 Token（$k_t = 0$）输出为 0，经 Pre-LN 残差 $x \leftarrow x + \operatorname{Dropout}(y)$ 后原样进入下一层，对应论文 Sec. 2.2 “passed directly to the next layer through the residual connection”。
+其中 $W_{1,i} \in \mathbb{R}^{D \times D_{\text{ff}}}$， $W_{2,i} \in \mathbb{R}^{D_{\text{ff}} \times D}$，无偏置，结构与 Dense FFN 完全相同。被丢弃的 Token（ $k_t = 0$）输出为 0，经 Pre-LN 残差 $x \leftarrow x + \mathrm{Dropout}(y)$ 后原样进入下一层，对应论文 Sec. 2.2 “passed directly to the next layer through the residual connection”。
 
-$\arg\max$ 不可导，Router 的梯度经由门控值 $g_t$ 回传：$\partial y_t / \partial g_t = E_{e_t}(x_t)$。
+$\arg\max$ 不可导，Router 的梯度经由门控值 $g_t$ 回传： $\partial y_t / \partial g_t = E_{e_t}(x_t)$。
 
 ### 3.5 三种等价的执行方式
 
-三种方式共享同一个路由决策 $(e_t, g_t, \operatorname{pos}_t, k_t)$ 和同一份专家权重，输出都等于 3.4 节的 $y_t$。
+三种方式共享同一个路由决策 $(e_t, g_t, \mathrm{pos}_t, k_t)$ 和同一份专家权重，输出都等于 3.4 节的 $y_t$。
 
 **（1）容量缓冲区（主实现，`moe_impl="capacity"`）。** 定义缓冲区行号，被丢弃的分配统一指向额外的垃圾行 $N C$（对应无分支实现 `torch.where(keep, expert_idx * C + pos, N * C)`）：
 
 $$
-r_t = k_t (e_t C + \operatorname{pos}_t) + (1 - k_t) N C
+r_t = k_t (e_t C + \mathrm{pos}_t) + (1 - k_t) N C
 $$
 
 步骤（设 `k = top_k`，Top-1 时 $k = 1$）：
@@ -215,7 +215,7 @@ $$
 **（3）论文 dispatch / combine（仅用于测试）。** 按论文 Fig. 15–16 构造：
 
 $$
-\mathcal{D}_{t,i,c} = k_t \, \mathbf{1}\lbrace e_t = i \rbrace \, \mathbf{1}\lbrace \operatorname{pos}_t = c \rbrace, \qquad \mathcal{K}_{t,i,c} = g_t \, \mathcal{D}_{t,i,c}
+\mathcal{D}_{t,i,c} = k_t \, \mathbf{1}\lbrace e_t = i \rbrace \, \mathbf{1}\lbrace \mathrm{pos}_t = c \rbrace, \qquad \mathcal{K}_{t,i,c} = g_t \, \mathcal{D}_{t,i,c}
 $$
 
 专家输入为 `einsum("td,tec->ecd", X, D)`，输出为 `einsum("ecd,tec->td", experts(...), K)`。单元测试在小规模上断言（1）（2）（3）的输出与梯度一致，证明主实现与论文写法语义相同。
@@ -228,7 +228,7 @@ $$
 f_i^{(l)} = \frac{1}{T} \sum_{t=1}^{T} M_{t,i}, \qquad P_i^{(l)} = \frac{1}{T} \sum_{t=1}^{T} p_{t,i}, \qquad \mathcal{L}_{\text{aux}}^{(l)} = N \sum_{i=1}^{N} f_i^{(l)} P_i^{(l)}
 $$
 
-$f$ 由 $\arg\max$ 得到，不传梯度；$P$ 可导。路由完全均匀时 $\mathcal{L}_{\text{aux}}^{(l)} = 1$，全部坍缩到一个专家时趋近 $N$。
+$f$ 由 $\arg\max$ 得到，不传梯度； $P$ 可导。路由完全均匀时 $\mathcal{L}_{\text{aux}}^{(l)} = 1$，全部坍缩到一个专家时趋近 $N$。
 
 论文写明“For each Switch layer, this auxiliary loss is added to the total model loss”，因此总损失对各层**求和**：
 
@@ -241,7 +241,7 @@ $$
 ### 3.7 选择性精度与初始化
 
 - **选择性精度**（Sec. 2.4）：Router 参数保持 FP32；在 `torch.amp.autocast(device_type, enabled=False)` 中完成噪声、线性层、Softmax、Top-1、槽位分配和辅助损失；只有门控值 $g_t$ 转回激活精度后与专家输出相乘。
-- **初始化**（Sec. 2.4，Table 3）：所有权重矩阵使用截断正态分布，均值 0，标准差 $\sigma = \sqrt{s / n_{\text{in}}}$，截断于 $\pm 2\sigma$，$s = 0.1$。$n_{\text{in}}$ 为输入维度：注意力投影、Router、$W_{1,i}$ 取 $D$，$W_{2,i}$ 取 $D_{\text{ff}}$；词嵌入与 LM Head 共享权重，按 LM Head 取 $D$；位置嵌入取 $D$。LayerNorm 权重为 1、偏置为 0。Dense 与 Switch 模型使用同一规则。
+- **初始化**（Sec. 2.4，Table 3）：所有权重矩阵使用截断正态分布，均值 0，标准差 $\sigma = \sqrt{s / n_{\text{in}}}$，截断于 $\pm 2\sigma$， $s = 0.1$。 $n_{\text{in}}$ 为输入维度：注意力投影、Router、 $W_{1,i}$ 取 $D$， $W_{2,i}$ 取 $D_{\text{ff}}$；词嵌入与 LM Head 共享权重，按 LM Head 取 $D$；位置嵌入取 $D$。LayerNorm 权重为 1、偏置为 0。Dense 与 Switch 模型使用同一规则。
 
 ### 3.8 Top-2 路由（仅 E5）
 
@@ -398,7 +398,7 @@ class BatchedExperts(nn.Module):
 
 #### Switch 层与损失
 
-- `SwitchFeedForward.forward(x) -> tuple[Tensor, SwitchStats]`。`SwitchStats` 包含：`aux_loss`（标量，FP32）、`expert_counts`（截断前，$[N]$）、`kept_counts`（截断后，$[N]$）、`drop_rate`、`slot_utilization`（保留 Token 数 / $N C$）。
+- `SwitchFeedForward.forward(x) -> tuple[Tensor, SwitchStats]`。`SwitchStats` 包含：`aux_loss`（标量，FP32）、`expert_counts`（截断前， $[N]$）、`kept_counts`（截断后， $[N]$）、`drop_rate`、`slot_utilization`（保留 Token 数 / $N C$）。
 - `losses/load_balance.py`：`load_balancing_loss(probs, top1_idx)` 实现 3.6 节公式；`routing_diagnostics(counts)` 计算 CV、最大/平均负载比、归一化熵。
 - `TransformerLM.forward(input_ids, targets=None)` 返回 `logits`、`ce_loss`、`aux_loss`（各层之和，Dense 为 0）、`loss` 与逐层 `SwitchStats`。
 
@@ -408,14 +408,14 @@ class BatchedExperts(nn.Module):
 
 | 模型 | 总参数量 | 每 Token 激活参数量 | 每 Token 前向 FLOPs | 说明 |
 | --- | ---: | ---: | ---: | --- |
-| Dense（$D_{\text{ff}}=256$） | 806,272 | 806,272 | 1.786 M | 与 MoE 计算量对齐 |
-| Dense-Wide（$D_{\text{ff}}=1024$） | 1,985,920 | 1,985,920 | 4.145 M（2.32×） | 与 MoE-4 参数量对齐（差 0.15%） |
+| Dense（ $D_{\text{ff}}=256$） | 806,272 | 806,272 | 1.786 M | 与 MoE 计算量对齐 |
+| Dense-Wide（ $D_{\text{ff}}=1024$） | 1,985,920 | 1,985,920 | 4.145 M（2.32×） | 与 MoE-4 参数量对齐（差 0.15%） |
 | MoE-2，Top-1 | 1,201,024 | 807,808 | 1.789 M | |
 | MoE-4，Top-1 | 1,988,992 | 809,344 | 1.792 M | 基准 Switch 模型 |
 | MoE-8，Top-1 | 3,564,928 | 812,416 | 1.798 M | |
 | MoE-4，Top-2（E5） | 1,988,992 | 1,202,560 | 2.579 M（1.44×） | |
 
-上表的 FLOPs 是“有效计算量”，即每个 Token 真正需要的计算。容量缓冲区实现中，专家按 $N C$ 个槽位计算，FFN 部分的实际计算约为有效值的 $F$ 倍（$N=4, F=1.2$ 时 $4 \times 615 / 2048 = 1.20$）。RQ3 关注的正是这部分差异。
+上表的 FLOPs 是“有效计算量”，即每个 Token 真正需要的计算。容量缓冲区实现中，专家按 $N C$ 个槽位计算，FFN 部分的实际计算约为有效值的 $F$ 倍（ $N=4, F=1.2$ 时 $4 \times 615 / 2048 = 1.20$）。RQ3 关注的正是这部分差异。
 
 ---
 
@@ -430,14 +430,14 @@ class BatchedExperts(nn.Module):
 
 ### 5.2 优化与精度
 
-- AdamW，$\beta = (0.9, 0.99)$，权重衰减 0.1，LayerNorm 参数与偏置不衰减；学习率 100 步线性 warmup 到 1e-3，余弦衰减到 1e-4；梯度裁剪 1.0。配方来自 nanoGPT 的 `train_shakespeare_char`，所有模型共用。
+- AdamW， $\beta = (0.9, 0.99)$，权重衰减 0.1，LayerNorm 参数与偏置不衰减；学习率 100 步线性 warmup 到 1e-3，余弦衰减到 1e-4；梯度裁剪 1.0。配方来自 nanoGPT 的 `train_shakespeare_char`，所有模型共用。
 - 每个实验 5,000 步，每步 2,048 个 Token，共约 1,024 万 Token（约 10 个训练集 epoch）。
 - CUDA 上使用 `torch.amp.autocast("cuda", dtype=torch.float16)` 与 `torch.amp.GradScaler("cuda")`；CPU 上使用 FP32，便于本地跑单元测试。
 
 ### 5.3 种子、日志与 Checkpoint
 
 - 固定 `random`、`numpy`、`torch` 与 CUDA 种子，默认 42。E1 与 E3 的关键结论（R0、R1、R2、R5）额外用 1337、2026 两个种子重复，报告均值与标准差。
-- 日志 `outputs/logs/<run_id>.jsonl`，每行一条记录：`step`、`split`、`ce_loss`、`ppl`、`bpc`、`aux_loss`、`lr`、`step_time_ms`、`tokens_per_sec`、`peak_mem_mb`、`drop_rate`、`slot_utilization`、`cv`、`max_to_mean`、`norm_entropy`、`expert_fracs`（$[L, N]$）。
+- 日志 `outputs/logs/<run_id>.jsonl`，每行一条记录：`step`、`split`、`ce_loss`、`ppl`、`bpc`、`aux_loss`、`lr`、`step_time_ms`、`tokens_per_sec`、`peak_mem_mb`、`drop_rate`、`slot_utilization`、`cv`、`max_to_mean`、`norm_entropy`、`expert_fracs`（ $[L, N]$）。
 - `best.pt` 按验证集交叉熵（不含辅助损失）保存，`last.pt` 用于 `--resume`；Colab 中 `output_dir` 指向挂载的 Google Drive。
 
 ---
@@ -446,12 +446,12 @@ class BatchedExperts(nn.Module):
 
 ### 6.1 运行列表
 
-所有 Switch 实验以 **R2（MoE-4，$\alpha = 0.01$，$F = 1.2$，Top-1）** 为基准，每个实验只改变一个变量，R2 在各实验中复用。
+所有 Switch 实验以 **R2（MoE-4， $\alpha = 0.01$， $F = 1.2$，Top-1）** 为基准，每个实验只改变一个变量，R2 在各实验中复用。
 
 | 运行 | 模型 | 改变的变量 | 所属实验 |
 | --- | --- | --- | --- |
-| R0 | Dense，$D_{\text{ff}}=256$ | — | E1、E2 |
-| R1 | Dense-Wide，$D_{\text{ff}}=1024$ | — | E1 |
+| R0 | Dense， $D_{\text{ff}}=256$ | — | E1、E2 |
+| R1 | Dense-Wide， $D_{\text{ff}}=1024$ | — | E1 |
 | R2 | MoE-4 | 基准 | E1–E5 |
 | R3、R4 | MoE-2、MoE-8 | $N$ | E2 |
 | R5、R6、R7 | MoE-4 | $\alpha$ = 0、0.001、0.1 | E3 |
@@ -474,8 +474,8 @@ Tiny Shakespeare 只有约 1M 字符，MoE-8 有 3.56M 参数，E2 中出现过�
 
 | 类别 | 指标 | 计算方式 | 解读 |
 | --- | --- | --- | --- |
-| 语言建模 | CE / PPL / BPC | $\mathcal{L}_{\text{CE}}$（nats）、$\exp(\mathcal{L}_{\text{CE}})$、$\mathcal{L}_{\text{CE}} / \ln 2$ | 越低越好；模型间只比较 CE，不比较含辅助损失的总损失 |
-| 负载均衡 | CV、最大/平均负载比、归一化熵 | $\operatorname{std}(f) / \operatorname{mean}(f)$、$N \max_i f_i$、$-\sum_i f_i \ln f_i / \ln N$ | 完全均衡时分别为 0、1、1 |
+| 语言建模 | CE / PPL / BPC | $\mathcal{L}_{\text{CE}}$（nats）、 $\exp(\mathcal{L}_{\text{CE}})$、 $\mathcal{L}_{\text{CE}} / \ln 2$ | 越低越好；模型间只比较 CE，不比较含辅助损失的总损失 |
+| 负载均衡 | CV、最大/平均负载比、归一化熵 | $\mathrm{std}(f) / \mathrm{mean}(f)$、 $N \max_i f_i$、 $-\sum_i f_i \ln f_i / \ln N$ | 完全均衡时分别为 0、1、1 |
 | 容量 | 丢弃率、槽位利用率 | 被丢弃分配数 / $(T k)$、保留分配数 / $(N C)$（Top-1 时 $k=1$） | 论文报告丢弃率通常低于 1%；利用率低说明空槽位多 |
 | 硬件 | 单步耗时、吞吐、峰值显存 | 预热 20 步后计时 100 步（前后 `torch.cuda.synchronize()`）、`torch.cuda.max_memory_allocated()` | 与 4.4 节理论计算量对比 |
 
@@ -484,10 +484,10 @@ Tiny Shakespeare 只有约 1M 字符，MoE-8 有 3.56M 参数，E2 中出现过�
 在 $B=32, S=64$ 下测量训练步（前向+反向+优化器）的耗时、吞吐和峰值显存：
 
 1. Dense 与 Dense-Wide；
-2. MoE-$N$（$N$ = 2、4、8），`capacity` 与 `loop` 两种执行方式；
+2. MoE-$N$（ $N$ = 2、4、8），`capacity` 与 `loop` 两种执行方式；
 3. MoE-4 `capacity` 实现在 $F$ = 1.0、1.2、1.5、2.0 下的耗时。
 
-用测得的数据回答两个问题：（a）同一路由决策下，固定形状的批量计算和按专家循环在 T4 上哪个更快，差距随 $N$ 如何变化；（b）$F$ 带来的空槽位计算在实测中占多少。结果与 2.4 节 A3 的理论估计对照，说明单卡 MoE 的速度为什么达不到“计算量不变”的理论预期，以及多卡专家并行在大规模场景中的作用。
+用测得的数据回答两个问题：（a）同一路由决策下，固定形状的批量计算和按专家循环在 T4 上哪个更快，差距随 $N$ 如何变化；（b） $F$ 带来的空槽位计算在实测中占多少。结果与 2.4 节 A3 的理论估计对照，说明单卡 MoE 的速度为什么达不到“计算量不变”的理论预期，以及多卡专家并行在大规模场景中的作用。
 
 ---
 
@@ -500,11 +500,11 @@ Tiny Shakespeare 只有约 1M 字符，MoE-8 有 3.56M 参数，E2 中出现过�
 | `test_router.py` | 选择性精度 | 在 FP16 autocast 下，`probs` 为 `float32`，`gate` 与输入同 dtype |
 | `test_router.py` | 路由噪声 | `train()` 下两次前向的 `probs` 不同；`eval()` 下完全相同；专家输入不受噪声影响 |
 | `test_router.py` | 槽位与容量 | 手工构造路由，`pos` 等于先到先得的计数；丢弃数等于 $\sum_i \max(0, n_i - C)$；`drop_tokens=False` 时无丢弃 |
-| `test_switch_ffn.py` | 三种执行方式等价 | FP32、`dropout=0`、噪声为 0、存在丢弃的设置下，`capacity`、`loop` 与 `reference_dispatch` 的输出以及对 $x$、$W_1$、$W_2$、$W_r$ 的梯度最大绝对误差小于 1e-5 |
+| `test_switch_ffn.py` | 三种执行方式等价 | FP32、`dropout=0`、噪声为 0、存在丢弃的设置下，`capacity`、`loop` 与 `reference_dispatch` 的输出以及对 $x$、 $W_1$、 $W_2$、 $W_r$ 的梯度最大绝对误差小于 1e-5 |
 | `test_switch_ffn.py` | 溢出直通 | 让全部 Token 选中专家 0 且 $F = 0.5$：丢弃数等于 $T - C$；被丢弃 Token 的 FFN 输出全为 0；经过整个 Block（`dropout=0`）后与 FFN 子层输入相同 |
 | `test_switch_ffn.py` | Top-2 优先级 | 任一专家中，所有次选分配的槽位号都大于该专家的全部首选分配；保留的两个门控值之和为 1 |
 | `test_load_balance.py` | 损失性质 | 均匀路由时为 1（容差 1e-5）；全部坍缩时趋近 $N$；梯度只经 $P$ 回传 |
-| `test_transformer.py` | 因果性（含路由） | `eval()` 模式下、$B=1$、$F=0.5$（保证发生丢弃）：只修改最后一个 Token，前 $S-1$ 个位置的 logits 误差小于 1e-5 |
+| `test_transformer.py` | 因果性（含路由） | `eval()` 模式下、 $B=1$、 $F=0.5$（保证发生丢弃）：只修改最后一个 Token，前 $S-1$ 个位置的 logits 误差小于 1e-5 |
 | `test_transformer.py` | 参数量 | Dense、Dense-Wide、MoE-2/4/8 的参数量与 4.4 节逐位一致 |
 
 ### 7.2 分阶段验收

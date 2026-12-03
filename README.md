@@ -25,7 +25,7 @@ Reproduction and Experimental Study of Mixture-of-Experts Based on Switch Transf
 
 ### 2.1 Switch FFN 核心机制
 
-将 Pre-LN 注意力子层输出展平为 $X \in \mathbb{R}^{T \times D}$（$T = B \times S$），Router 经乘法噪声 $\tilde{x}_t = x_t \odot u_t$（$u_t \sim \mathcal{U}(1-\epsilon, 1+\epsilon)^D$，评估时关闭）、无偏置线性投影与 Softmax 计算路由概率并选取 Top-1 专家 $e_t = \arg\max_i p_{t,i}$、门控值 $g_t = p_{t,e_t}$。每个专家容量固定为 $C = \lceil T \cdot F / N \rceil$；排位在 $C$ 以内的 Token 经专家计算并乘以 $g_t$，溢出 Token 专家输出置零并通过残差直通下一层。总训练目标在容量截断前计算各层均衡损失并求和：
+将 Pre-LN 注意力子层输出展平为 $X \in \mathbb{R}^{T \times D}$（ $T = B \times S$），Router 经乘法噪声 $\tilde{x}_t = x_t \odot u_t$（ $u_t \sim \mathcal{U}(1-\epsilon, 1+\epsilon)^D$，评估时关闭）、无偏置线性投影与 Softmax 计算路由概率并选取 Top-1 专家 $e_t = \arg\max_i p_{t,i}$、门控值 $g_t = p_{t,e_t}$。每个专家容量固定为 $C = \lceil T \cdot F / N \rceil$；排位在 $C$ 以内的 Token 经专家计算并乘以 $g_t$，溢出 Token 专家输出置零并通过残差直通下一层。总训练目标在容量截断前计算各层均衡损失并求和：
 
 $$
 \mathcal{L}_{\text{aux}}^{(l)} = N \sum_{i=1}^{N} f_i^{(l)} P_i^{(l)}, \qquad \mathcal{L} = \mathcal{L}_{\text{CE}} + \alpha \sum_{l=1}^{L} \mathcal{L}_{\text{aux}}^{(l)}
@@ -37,7 +37,7 @@ $$
 
 面向单卡 GPU 与自回归语言建模，本项目将 Switch 层解耦为**路由决策 `R(x)`**（`models/router.py`）与**专家执行 `E(x, R)`**（`models/switch_ffn.py`、`models/expert.py`）：
 
-1. **整批共享容量分组（$T_g = 2048$）**：按整批 Token 统计容量，消除小分组带来的随机丢包噪声。
+1. **整批共享容量分组（ $T_g = 2048$）**：按整批 Token 统计容量，消除小分组带来的随机丢包噪声。
 2. **因果安全先到先得与 Batch 维溢出打乱（`shuffle_batch_overflow`）**：沿 `(batch, position)` 展平的 `cumsum_exclusive` 严格保证序列因果性；训练期支持仅打乱 Batch 维顺序以消除批尾序列惩罚。
 3. **三种可切换等价执行后端**：
    - `capacity`（默认主实现）：散射至 `[N*C+1, D]` 缓冲区后单次 `torch.bmm` 并行计算，静态形状且无 CPU-GPU 同步；
@@ -154,7 +154,7 @@ python -m utils.plotting --logs-dir outputs/logs --out-dir outputs/figures
 | `R5` | Switch MoE-4 (`alpha=0`) | 1,989K / 809K | `1.6261 ± 0.0143` | **`5.084 ± 0.073`** | **`17.64 ± 0.37`** | 68.56 | **`0.582 ± 0.018`** | 27.55 | 130.7 |
 
 - **RQ1（等计算量参数扩展）**：`R2` 仅增加 **0.38%** 激活参数，3 种子验证 PPL 从 `5.148` 降至 `4.887`（收复 `R0→R1` 差距的 **61.3%**），且随专家数 $N=1\to 2\to 4\to 8$ 验证 PPL 单调下降（`5.130 → 5.008 → 4.933 → 4.844`）。
-- **RQ2（负载均衡决定稳定性）**：关闭辅助损失（`R5`, $\alpha=0$）在全部 3 个种子上均发生严重路由坍塌（单层最大专家占比 **58.5%–84.5%**，丢弃率 **17.64%**）；$\alpha=0.01$ 将 `Load CV` 稳定压低至 `0.058`，丢包低于 `0.3%`。
+- **RQ2（负载均衡决定稳定性）**：关闭辅助损失（`R5`, $\alpha=0$）在全部 3 个种子上均发生严重路由坍塌（单层最大专家占比 **58.5%–84.5%**，丢弃率 **17.64%**）； $\alpha=0.01$ 将 `Load CV` 稳定压低至 `0.058`，丢包低于 `0.3%`。
 
 ![E1 训练与验证损失曲线](assets/figures/fig2_e1_curves.png)
 

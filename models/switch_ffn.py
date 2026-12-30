@@ -103,13 +103,17 @@ class SwitchFeedForward(nn.Module):
             .expand(num_tokens, top_k)
             .reshape(-1)
         )
-        keep_flat = routing.keep.reshape(-1)
-        kept_tok_ids = tok_ids[keep_flat]
+        kept_tok_ids = tok_ids
+        kept_experts = routing.expert_idx.reshape(-1)
+        kept_gates = routing.gate.reshape(-1)
+        # During Top-1 generation without dropping, Router keeps every assignment.
+        if self.training or top_k != 1 or self.router.drop_tokens:
+            keep_flat = routing.keep.reshape(-1)
+            kept_tok_ids = tok_ids[keep_flat]
+            kept_experts = kept_experts[keep_flat]
+            kept_gates = kept_gates[keep_flat]
         if kept_tok_ids.numel() == 0:
             return x_flat.new_zeros(x_flat.shape)
-
-        kept_experts = routing.expert_idx.reshape(-1)[keep_flat]
-        kept_gates = routing.gate.reshape(-1)[keep_flat]
 
         order = torch.argsort(kept_experts, stable=False)
         sorted_tok_ids = kept_tok_ids[order]

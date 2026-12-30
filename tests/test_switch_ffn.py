@@ -110,6 +110,53 @@ def test_three_execution_modes_are_numerically_equivalent(top_k: int) -> None:
             assert torch.allclose(ref_g, other_g, atol=1e-5)
 
 
+@pytest.mark.parametrize("drop_tokens, expected_kept", [(False, 8), (True, 2)])
+def test_grouped_top1_eval_respects_token_dropping(
+    drop_tokens: bool, expected_kept: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ffn = SwitchFeedForward(
+        d_model=8,
+        d_ff=16,
+        n_experts=2,
+        top_k=1,
+        capacity_factor=0.5,
+        drop_tokens=drop_tokens,
+        router_jitter=0.0,
+        dropout=0.0,
+        moe_impl="grouped",
+    ).eval()
+    x = torch.linspace(0.1, 1.0, 64).reshape(2, 4, 8)
+    with torch.no_grad():
+        # Every token selects expert 0, so enabling dropping forces overflow.
+        ffn.router.classifier.weight.zero_()
+        ffn.router.classifier.weight[0].fill_(1.0)
+        ffn.experts.w1.fill_(0.25)
+        ffn.experts.w2.fill_(0.25)
+
+    forward_grouped = ffn.experts.forward_grouped
+    expert_inputs = []
+
+    def record_expert_inputs(sorted_x, offsets, *, force_fallback=False):
+        expert_inputs.append((sorted_x.shape[0], offsets.tolist()))
+        return forward_grouped(sorted_x, offsets, force_fallback=force_fallback)
+
+    monkeypatch.setattr(ffn.experts, "forward_grouped", record_expert_inputs)
+
+    with torch.inference_mode():
+        actual, stats = ffn(x)
+        x_flat = x.flatten(0, 1)
+        routing = ffn.router(x_flat, batch_size=x.shape[0])
+        expected = reference_dispatch_forward(x_flat, routing, ffn.experts)
+
+    actual = actual.flatten(0, 1)
+    torch.testing.assert_close(actual, expected, rtol=1e-5, atol=1e-6)
+    # Inspect dispatch as well as output. A masked gate could hide extra expert work.
+    assert expert_inputs == [(expected_kept, [expected_kept, expected_kept])]
+    assert stats.drop_rate == pytest.approx((len(actual) - expected_kept) / len(actual))
+    assert torch.all(actual[:expected_kept] > 0)
+    assert torch.count_nonzero(actual[expected_kept:]).item() == 0
+
+
 @pytest.mark.parametrize("moe_impl", ["capacity", "grouped"])
 def test_overflow_zero_output_and_residual_passthrough(moe_impl: str) -> None:
     torch.manual_seed(7)

@@ -7,6 +7,7 @@ Reproduction and Experimental Study of Mixture-of-Experts Based on Switch Transf
 | 姓名 | 学号 | 负责模块 |
 | --- | --- | --- |
 | 李宇瀚 | 241250029 | MoE 组件复现（Switch FFN 路由与多后端执行、负载均衡损失、单卡与 L4/T4 精度适配、41 项单元测试、E1–E6 实验与报告撰写） |
+| 李浩铭 | 241098270 | 自回归生成评测与性能剖析、Top-1 grouped 分发优化、L4 六组配对复测及 Token 丢弃回归测试，见[生成优化实验](GENERATION_OPTIMIZATION.md) |
 
 ---
 

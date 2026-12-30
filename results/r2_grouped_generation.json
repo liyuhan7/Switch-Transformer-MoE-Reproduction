@@ -1,0 +1,3907 @@
+{
+  "gpu": "NVIDIA L4",
+  "torch": "2.14.1+cu130",
+  "checkpoint_sha256": "1a70589b86a30184426b3d60c8233f1b4d54a5975c8456439dd1911226f050dc",
+  "original_source_sha256": "10054bec1c27dec29d149c95347d9fe761306669459efa6d324ec838b62a0d18",
+  "optimized_source_sha256": "3e28c7c5afe35b0172710a98698186dd81f1319dd7ec3950f55f2bddc24767a0",
+  "precision": "bf16",
+  "new_tokens": 32,
+  "prompt_offsets": [
+    48940,
+    9952,
+    10502,
+    82052,
+    77768,
+    72992,
+    58712,
+    84884,
+    87665,
+    80015,
+    48287,
+    9584,
+    95746,
+    108802,
+    86304,
+    22467
+  ],
+  "warmups": 5,
+  "rounds": 20,
+  "configurations": [
+    {
+      "batch": 1,
+      "prompt_length": 16,
+      "comparisons_against_grouped_original": {
+        "capacity": {
+          "first_step_max_abs_logit_diff": 0.0,
+          "first_step_argmax_matches": 1,
+          "exact_continuation_matches": 1
+        },
+        "grouped_optimized": {
+          "first_step_max_abs_logit_diff": 0.0,
+          "first_step_argmax_matches": 1,
+          "exact_continuation_matches": 1
+        }
+      },
+      "summary": {
+        "capacity": {
+          "ttft_ms": {
+            "q1": 10.448115999963647,
+            "median": 10.495150999986436,
+            "q3": 10.603759249960376,
+            "iqr": 0.15564324999672863
+          },
+          "tokens_per_second": {
+            "q1": 98.78769217920228,
+            "median": 99.56293225919956,
+            "q3": 100.13307346937555,
+            "iqr": 1.3453812901732647
+          },
+          "peak_mib": {
+            "q1": 16.2841796875,
+            "median": 16.2841796875,
+            "q3": 16.2841796875,
+            "iqr": 0.0
+          }
+        },
+        "grouped_original": {
+          "ttft_ms": {
+            "q1": 14.103176500043446,
+            "median": 14.220516499960922,
+            "q3": 14.348989500035714,
+            "iqr": 0.24581299999226758
+          },
+          "tokens_per_second": {
+            "q1": 72.29298159440155,
+            "median": 72.69131526883479,
+            "q3": 72.91575688653444,
+            "iqr": 0.6227752921328857
+          },
+          "peak_mib": {
+            "q1": 16.11669921875,
+            "median": 16.11669921875,
+            "q3": 16.11669921875,
+            "iqr": 0.0
+          }
+        },
+        "grouped_optimized": {
+          "ttft_ms": {
+            "q1": 13.016415249978763,
+            "median": 13.05108349998818,
+            "q3": 13.162632750010061,
+            "iqr": 0.1462175000312982
+          },
+          "tokens_per_second": {
+            "q1": 76.20512750832188,
+            "median": 78.85954119515723,
+            "q3": 79.2999700179495,
+            "iqr": 3.0948425096276253
+          },
+          "peak_mib": {
+            "q1": 16.115234375,
+            "median": 16.115234375,
+            "q3": 16.115234375,
+            "iqr": 0.0
+          }
+        }
+      },
+      "optimized_over_original_throughput": {
+        "q1": 1.0559014376655482,
+        "median": 1.0835032791094323,
+        "q3": 1.0940969107376577,
+        "iqr": 0.038195473072109465
+      },
+      "samples": [
+        {
+          "round": 1,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.709439000038401,
+              "generation_seconds": 0.3223059380001132,
+              "tokens_per_second": 99.28454994828162,
+              "peak_mib": 16.2841796875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.169737999964127,
+              "generation_seconds": 0.4422862470000837,
+              "tokens_per_second": 72.35133404451969,
+              "peak_mib": 16.11669921875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.053259999992406,
+              "generation_seconds": 0.4021593439999833,
+              "tokens_per_second": 79.5704500651894,
+              "peak_mib": 16.115234375
+            }
+          }
+        },
+        {
+          "round": 2,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.559383000099842,
+              "generation_seconds": 0.3182388619999301,
+              "tokens_per_second": 100.55340130020647,
+              "peak_mib": 16.2841796875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 12.988490999987334,
+              "generation_seconds": 0.4054669570000442,
+              "tokens_per_second": 78.92135092033286,
+              "peak_mib": 16.115234375
+            },
+            "grouped_original": {
+              "ttft_ms": 14.110251000033713,
+              "generation_seconds": 0.4351084910000509,
+              "tokens_per_second": 73.54487596059406,
+              "peak_mib": 16.11669921875
+            }
+          }
+        },
+        {
+          "round": 3,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 13.978787000041848,
+              "generation_seconds": 0.4342257220000647,
+              "tokens_per_second": 73.69439067912985,
+              "peak_mib": 16.11669921875
+            },
+            "capacity": {
+              "ttft_ms": 10.310690000096656,
+              "generation_seconds": 0.31495453599995926,
+              "tokens_per_second": 101.60196581516813,
+              "peak_mib": 16.2841796875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 12.941467000018747,
+              "generation_seconds": 0.4107063980000021,
+              "tokens_per_second": 77.91453981683489,
+              "peak_mib": 16.115234375
+            }
+          }
+        },
+        {
+          "round": 4,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.353637999988678,
+              "generation_seconds": 0.485042218999979,
+              "tokens_per_second": 65.97363847207986,
+              "peak_mib": 16.11669921875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.037709999935032,
+              "generation_seconds": 0.40341780400001426,
+              "tokens_per_second": 79.32223040904479,
+              "peak_mib": 16.115234375
+            },
+            "capacity": {
+              "ttft_ms": 10.43226699994193,
+              "generation_seconds": 0.320980881999958,
+              "tokens_per_second": 99.69441108334978,
+              "peak_mib": 16.2841796875
+            }
+          }
+        },
+        {
+          "round": 5,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.084121999895615,
+              "generation_seconds": 0.4026131289999739,
+              "tokens_per_second": 79.48076626185251,
+              "peak_mib": 16.115234375
+            },
+            "capacity": {
+              "ttft_ms": 10.489217999975153,
+              "generation_seconds": 0.33300784000005024,
+              "tokens_per_second": 96.09383370672346,
+              "peak_mib": 16.2841796875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.385755000034806,
+              "generation_seconds": 0.4621064049999859,
+              "tokens_per_second": 69.2481204626475,
+              "peak_mib": 16.11669921875
+            }
+          }
+        },
+        {
+          "round": 6,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 12.973397999985536,
+              "generation_seconds": 0.42200115000002825,
+              "tokens_per_second": 75.82917724275836,
+              "peak_mib": 16.115234375
+            },
+            "grouped_original": {
+              "ttft_ms": 14.00064199992812,
+              "generation_seconds": 0.4422673259999783,
+              "tokens_per_second": 72.35442936610146,
+              "peak_mib": 16.11669921875
+            },
+            "capacity": {
+              "ttft_ms": 10.606621999954768,
+              "generation_seconds": 0.31969929499996397,
+              "tokens_per_second": 100.09405869976537,
+              "peak_mib": 16.2841796875
+            }
+          }
+        },
+        {
+          "round": 7,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.409207999941827,
+              "generation_seconds": 0.33411937699997907,
+              "tokens_per_second": 95.77415200316862,
+              "peak_mib": 16.2841796875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.293057000031695,
+              "generation_seconds": 0.4688050789999352,
+              "tokens_per_second": 68.25864614833753,
+              "peak_mib": 16.11669921875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.048906999983956,
+              "generation_seconds": 0.42616134900004,
+              "tokens_per_second": 75.08893069511332,
+              "peak_mib": 16.115234375
+            }
+          }
+        },
+        {
+          "round": 8,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.616095999921527,
+              "generation_seconds": 0.3354865119999886,
+              "tokens_per_second": 95.38386449348846,
+              "peak_mib": 16.2841796875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.19121599999562,
+              "generation_seconds": 0.41966910199994345,
+              "tokens_per_second": 76.25055036814292,
+              "peak_mib": 16.115234375
+            },
+            "grouped_original": {
+              "ttft_ms": 14.203615999917929,
+              "generation_seconds": 0.4383646469999576,
+              "tokens_per_second": 72.99858740662336,
+              "peak_mib": 16.11669921875
+            }
+          }
+        },
+        {
+          "round": 9,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 13.917271999957848,
+              "generation_seconds": 0.43958589800001846,
+              "tokens_per_second": 72.7957838174296,
+              "peak_mib": 16.11669921875
+            },
+            "capacity": {
+              "ttft_ms": 10.602804999962245,
+              "generation_seconds": 0.3202492020000136,
+              "tokens_per_second": 99.92218497393364,
+              "peak_mib": 16.2841796875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.215896000019711,
+              "generation_seconds": 0.4422077069999659,
+              "tokens_per_second": 72.36418428139802,
+              "peak_mib": 16.115234375
+            }
+          }
+        },
+        {
+          "round": 10,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.24412599999414,
+              "generation_seconds": 0.4431755040000098,
+              "tokens_per_second": 72.20615695401632,
+              "peak_mib": 16.11669921875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.153105000014875,
+              "generation_seconds": 0.4233303350000597,
+              "tokens_per_second": 75.59108656835444,
+              "peak_mib": 16.115234375
+            },
+            "capacity": {
+              "ttft_ms": 11.336710000023231,
+              "generation_seconds": 0.32739160500000253,
+              "tokens_per_second": 97.74227411848192,
+              "peak_mib": 16.2841796875
+            }
+          }
+        },
+        {
+          "round": 11,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.386331999981849,
+              "generation_seconds": 0.42067148700004964,
+              "tokens_per_second": 76.06885892885872,
+              "peak_mib": 16.115234375
+            },
+            "capacity": {
+              "ttft_ms": 10.560221999980968,
+              "generation_seconds": 0.3230488100000457,
+              "tokens_per_second": 99.05623859129979,
+              "peak_mib": 16.2841796875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.347440000051392,
+              "generation_seconds": 0.4424661099999412,
+              "tokens_per_second": 72.32192314119663,
+              "peak_mib": 16.11669921875
+            }
+          }
+        },
+        {
+          "round": 12,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.025365999965288,
+              "generation_seconds": 0.4035688100000243,
+              "tokens_per_second": 79.2925498875844,
+              "peak_mib": 16.115234375
+            },
+            "grouped_original": {
+              "ttft_ms": 14.081953000072644,
+              "generation_seconds": 0.4406010110000125,
+              "tokens_per_second": 72.62806757381475,
+              "peak_mib": 16.11669921875
+            },
+            "capacity": {
+              "ttft_ms": 10.479017999955431,
+              "generation_seconds": 0.31920162000005803,
+              "tokens_per_second": 100.25011777820609,
+              "peak_mib": 16.2841796875
+            }
+          }
+        },
+        {
+          "round": 13,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.476369000002705,
+              "generation_seconds": 0.32019918400010283,
+              "tokens_per_second": 99.93779372026671,
+              "peak_mib": 16.2841796875
+            },
+            "grouped_original": {
+              "ttft_ms": 15.12984399994366,
+              "generation_seconds": 0.43928654800004097,
+              "tokens_per_second": 72.8453902030185,
+              "peak_mib": 16.11669921875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.026384999989205,
+              "generation_seconds": 0.4022022870000228,
+              "tokens_per_second": 79.56195435556582,
+              "peak_mib": 16.115234375
+            }
+          }
+        },
+        {
+          "round": 14,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.453398999970887,
+              "generation_seconds": 0.31759335600008853,
+              "tokens_per_second": 100.75777529801688,
+              "peak_mib": 16.2841796875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 12.966405000042869,
+              "generation_seconds": 0.39738320300000396,
+              "tokens_per_second": 80.52680575932567,
+              "peak_mib": 16.115234375
+            },
+            "grouped_original": {
+              "ttft_ms": 13.991574999977274,
+              "generation_seconds": 0.4501823189999641,
+              "tokens_per_second": 71.08231187551938,
+              "peak_mib": 16.11669921875
+            }
+          }
+        },
+        {
+          "round": 15,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.508333999970091,
+              "generation_seconds": 0.4398349559999133,
+              "tokens_per_second": 72.75456296385481,
+              "peak_mib": 16.11669921875
+            },
+            "capacity": {
+              "ttft_ms": 10.501083999997718,
+              "generation_seconds": 0.32346383300000525,
+              "tokens_per_second": 98.92914364864859,
+              "peak_mib": 16.2841796875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.152648999948724,
+              "generation_seconds": 0.4057649279999396,
+              "tokens_per_second": 78.86339550766883,
+              "peak_mib": 16.115234375
+            }
+          }
+        },
+        {
+          "round": 16,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.181572999973469,
+              "generation_seconds": 0.43893765300003906,
+              "tokens_per_second": 72.90329225867791,
+              "peak_mib": 16.11669921875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.11244600003647,
+              "generation_seconds": 0.4070464169999468,
+              "tokens_per_second": 78.61511283123315,
+              "peak_mib": 16.115234375
+            },
+            "capacity": {
+              "ttft_ms": 10.80642900001294,
+              "generation_seconds": 0.3208767909999324,
+              "tokens_per_second": 99.72675150571031,
+              "peak_mib": 16.2841796875
+            }
+          }
+        },
+        {
+          "round": 17,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.223212999946554,
+              "generation_seconds": 0.40402504700000463,
+              "tokens_per_second": 79.20301040148047,
+              "peak_mib": 16.115234375
+            },
+            "capacity": {
+              "ttft_ms": 10.41429600002175,
+              "generation_seconds": 0.3218297519999851,
+              "tokens_per_second": 99.43145343504935,
+              "peak_mib": 16.2841796875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.365863999955764,
+              "generation_seconds": 0.43863766899994516,
+              "tokens_per_second": 72.95315077010406,
+              "peak_mib": 16.11669921875
+            }
+          }
+        },
+        {
+          "round": 18,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 12.989563000019189,
+              "generation_seconds": 0.40580459399996016,
+              "tokens_per_second": 78.85568688264564,
+              "peak_mib": 16.115234375
+            },
+            "grouped_original": {
+              "ttft_ms": 14.140444999952706,
+              "generation_seconds": 0.4395032639999954,
+              "tokens_per_second": 72.80947064820964,
+              "peak_mib": 16.11669921875
+            },
+            "capacity": {
+              "ttft_ms": 10.4778110001007,
+              "generation_seconds": 0.3184187599999859,
+              "tokens_per_second": 100.49659134405717,
+              "peak_mib": 16.2841796875
+            }
+          }
+        },
+        {
+          "round": 19,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.3740330000619,
+              "generation_seconds": 0.32362953200004085,
+              "tokens_per_second": 98.87849171934025,
+              "peak_mib": 16.2841796875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.270674000044892,
+              "generation_seconds": 0.43812571099999786,
+              "tokens_per_second": 73.0383978766317,
+              "peak_mib": 16.11669921875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.0442969999649,
+              "generation_seconds": 0.4046466390000205,
+              "tokens_per_second": 79.08134385863113,
+              "peak_mib": 16.115234375
+            }
+          }
+        },
+        {
+          "round": 20,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.528548000024784,
+              "generation_seconds": 0.3248226630000772,
+              "tokens_per_second": 98.51529355878839,
+              "peak_mib": 16.2841796875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.319615999989765,
+              "generation_seconds": 0.4066117720000193,
+              "tokens_per_second": 78.69914794301253,
+              "peak_mib": 16.115234375
+            },
+            "grouped_original": {
+              "ttft_ms": 14.237417000003916,
+              "generation_seconds": 0.4412192460000597,
+              "tokens_per_second": 72.52630135720705,
+              "peak_mib": 16.11669921875
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 1,
+      "prompt_length": 32,
+      "comparisons_against_grouped_original": {
+        "capacity": {
+          "first_step_max_abs_logit_diff": 0.0,
+          "first_step_argmax_matches": 1,
+          "exact_continuation_matches": 1
+        },
+        "grouped_optimized": {
+          "first_step_max_abs_logit_diff": 0.0,
+          "first_step_argmax_matches": 1,
+          "exact_continuation_matches": 1
+        }
+      },
+      "summary": {
+        "capacity": {
+          "ttft_ms": {
+            "q1": 10.539528750001637,
+            "median": 10.635521999972752,
+            "q3": 10.73839524997311,
+            "iqr": 0.19886649997147288
+          },
+          "tokens_per_second": {
+            "q1": 97.85078979895238,
+            "median": 99.1716659411693,
+            "q3": 100.19425749551095,
+            "iqr": 2.3434676965585766
+          },
+          "peak_mib": {
+            "q1": 16.3876953125,
+            "median": 16.3876953125,
+            "q3": 16.3876953125,
+            "iqr": 0.0
+          }
+        },
+        "grouped_original": {
+          "ttft_ms": {
+            "q1": 14.290704499956064,
+            "median": 14.406872999984444,
+            "q3": 14.532280750046311,
+            "iqr": 0.2415762500902474
+          },
+          "tokens_per_second": {
+            "q1": 71.17197423020758,
+            "median": 72.02161929157685,
+            "q3": 72.4355390918229,
+            "iqr": 1.2635648616153219
+          },
+          "peak_mib": {
+            "q1": 16.16162109375,
+            "median": 16.16162109375,
+            "q3": 16.16162109375,
+            "iqr": 0.0
+          }
+        },
+        "grouped_optimized": {
+          "ttft_ms": {
+            "q1": 13.26199825001595,
+            "median": 13.339194500019858,
+            "q3": 13.4651534999648,
+            "iqr": 0.20315524994884981
+          },
+          "tokens_per_second": {
+            "q1": 76.94613491452765,
+            "median": 78.24460829075682,
+            "q3": 78.60079291442725,
+            "iqr": 1.654657999899598
+          },
+          "peak_mib": {
+            "q1": 16.16015625,
+            "median": 16.16015625,
+            "q3": 16.16015625,
+            "iqr": 0.0
+          }
+        }
+      },
+      "optimized_over_original_throughput": {
+        "q1": 1.0837622542194194,
+        "median": 1.089875127615942,
+        "q3": 1.0960008080848846,
+        "iqr": 0.01223855386546524
+      },
+      "samples": [
+        {
+          "round": 1,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.540862000084417,
+              "generation_seconds": 0.318111947000034,
+              "tokens_per_second": 100.59351841946565,
+              "peak_mib": 16.3876953125
+            },
+            "grouped_original": {
+              "ttft_ms": 14.361889000042538,
+              "generation_seconds": 0.4360958600000231,
+              "tokens_per_second": 73.37836227108028,
+              "peak_mib": 16.16162109375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.004012999999759,
+              "generation_seconds": 0.4302121179999858,
+              "tokens_per_second": 74.38191222684493,
+              "peak_mib": 16.16015625
+            }
+          }
+        },
+        {
+          "round": 2,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.605102999988958,
+              "generation_seconds": 0.3213426160000381,
+              "tokens_per_second": 99.5821855137826,
+              "peak_mib": 16.3876953125
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.327403999937815,
+              "generation_seconds": 0.4077412450000111,
+              "tokens_per_second": 78.4811455608302,
+              "peak_mib": 16.16015625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.385035000032076,
+              "generation_seconds": 0.4425689050000301,
+              "tokens_per_second": 72.3051250064616,
+              "peak_mib": 16.16162109375
+            }
+          }
+        },
+        {
+          "round": 3,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.269981999973425,
+              "generation_seconds": 0.4411923760000036,
+              "tokens_per_second": 72.53071843653014,
+              "peak_mib": 16.16162109375
+            },
+            "capacity": {
+              "ttft_ms": 10.911069000030693,
+              "generation_seconds": 0.3437968829999818,
+              "tokens_per_second": 93.07821444094272,
+              "peak_mib": 16.3876953125
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.40176100006829,
+              "generation_seconds": 0.4156709320000118,
+              "tokens_per_second": 76.9839734667785,
+              "peak_mib": 16.16015625
+            }
+          }
+        },
+        {
+          "round": 4,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.529807000030814,
+              "generation_seconds": 0.4488425700000107,
+              "tokens_per_second": 71.29448528021581,
+              "peak_mib": 16.16162109375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.42343399994661,
+              "generation_seconds": 0.4091015110000171,
+              "tokens_per_second": 78.2201950850254,
+              "peak_mib": 16.16015625
+            },
+            "capacity": {
+              "ttft_ms": 10.540310999999747,
+              "generation_seconds": 0.32354319899991424,
+              "tokens_per_second": 98.9048760688321,
+              "peak_mib": 16.3876953125
+            }
+          }
+        },
+        {
+          "round": 5,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.449169999944388,
+              "generation_seconds": 0.40983040300000084,
+              "tokens_per_second": 78.08107882127997,
+              "peak_mib": 16.16015625
+            },
+            "capacity": {
+              "ttft_ms": 10.791091999976743,
+              "generation_seconds": 0.32129732999999305,
+              "tokens_per_second": 99.59622135671246,
+              "peak_mib": 16.3876953125
+            },
+            "grouped_original": {
+              "ttft_ms": 14.429387000063798,
+              "generation_seconds": 0.44336584099994525,
+              "tokens_per_second": 72.17515884360597,
+              "peak_mib": 16.16162109375
+            }
+          }
+        },
+        {
+          "round": 6,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.335902999983773,
+              "generation_seconds": 0.4077459599999429,
+              "tokens_per_second": 78.48023803842098,
+              "peak_mib": 16.16015625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.33397400001013,
+              "generation_seconds": 0.44216263000009803,
+              "tokens_per_second": 72.37156156772657,
+              "peak_mib": 16.16162109375
+            },
+            "capacity": {
+              "ttft_ms": 10.608250000018415,
+              "generation_seconds": 0.3546528079999689,
+              "tokens_per_second": 90.22908962841993,
+              "peak_mib": 16.3876953125
+            }
+          }
+        },
+        {
+          "round": 7,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.457775000077163,
+              "generation_seconds": 0.31606635500008906,
+              "tokens_per_second": 101.24456302851654,
+              "peak_mib": 16.3876953125
+            },
+            "grouped_original": {
+              "ttft_ms": 14.297611999950277,
+              "generation_seconds": 0.4373927610000692,
+              "tokens_per_second": 73.16079014850212,
+              "peak_mib": 16.16162109375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.05533300001116,
+              "generation_seconds": 0.400318134000031,
+              "tokens_per_second": 79.93642376439914,
+              "peak_mib": 16.16015625
+            }
+          }
+        },
+        {
+          "round": 8,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.462697000093613,
+              "generation_seconds": 0.31685583599994516,
+              "tokens_per_second": 100.99230111704661,
+              "peak_mib": 16.3876953125
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.204095999981291,
+              "generation_seconds": 0.40163295299998936,
+              "tokens_per_second": 79.67473724697298,
+              "peak_mib": 16.16015625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.179044999991675,
+              "generation_seconds": 0.43812105599999995,
+              "tokens_per_second": 73.03917390357063,
+              "peak_mib": 16.16162109375
+            }
+          }
+        },
+        {
+          "round": 9,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.175592000015058,
+              "generation_seconds": 0.43768549999992956,
+              "tokens_per_second": 73.11185771519767,
+              "peak_mib": 16.16162109375
+            },
+            "capacity": {
+              "ttft_ms": 10.472170999946684,
+              "generation_seconds": 0.31744639600003666,
+              "tokens_per_second": 100.80442053592036,
+              "peak_mib": 16.3876953125
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.281299000027502,
+              "generation_seconds": 0.40721744799998305,
+              "tokens_per_second": 78.58209454718977,
+              "peak_mib": 16.16015625
+            }
+          }
+        },
+        {
+          "round": 10,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.697620999982064,
+              "generation_seconds": 0.46688521499993385,
+              "tokens_per_second": 68.53933037910514,
+              "peak_mib": 16.16162109375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.513104000026033,
+              "generation_seconds": 0.41706797100005133,
+              "tokens_per_second": 76.72610275795084,
+              "peak_mib": 16.16015625
+            },
+            "capacity": {
+              "ttft_ms": 10.839745999987827,
+              "generation_seconds": 0.32738963000008425,
+              "tokens_per_second": 97.74286375531126,
+              "peak_mib": 16.3876953125
+            }
+          }
+        },
+        {
+          "round": 11,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.370188000067174,
+              "generation_seconds": 0.4077235909999217,
+              "tokens_per_second": 78.48454371139428,
+              "peak_mib": 16.16015625
+            },
+            "capacity": {
+              "ttft_ms": 10.620005999953719,
+              "generation_seconds": 0.32172119400001975,
+              "tokens_per_second": 99.46500447215807,
+              "peak_mib": 16.3876953125
+            },
+            "grouped_original": {
+              "ttft_ms": 18.5211820000859,
+              "generation_seconds": 0.44832548399995176,
+              "tokens_per_second": 71.37671433373937,
+              "peak_mib": 16.16162109375
+            }
+          }
+        },
+        {
+          "round": 12,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.117436000015914,
+              "generation_seconds": 0.4007998540000699,
+              "tokens_per_second": 79.84034844482359,
+              "peak_mib": 16.16015625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.049858000021231,
+              "generation_seconds": 0.44196567599999526,
+              "tokens_per_second": 72.40381264358716,
+              "peak_mib": 16.16162109375
+            },
+            "capacity": {
+              "ttft_ms": 10.723902999984603,
+              "generation_seconds": 0.3267328590000034,
+              "tokens_per_second": 97.93933826533092,
+              "peak_mib": 16.3876953125
+            }
+          }
+        },
+        {
+          "round": 13,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.694613000055142,
+              "generation_seconds": 0.32476136200000383,
+              "tokens_per_second": 98.5338890160204,
+              "peak_mib": 16.3876953125
+            },
+            "grouped_original": {
+              "ttft_ms": 14.671879999923476,
+              "generation_seconds": 0.45351607800000693,
+              "tokens_per_second": 70.5597917081994,
+              "peak_mib": 16.16162109375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.89343400001053,
+              "generation_seconds": 0.41648977099998774,
+              "tokens_per_second": 76.83261925777511,
+              "peak_mib": 16.16015625
+            }
+          }
+        },
+        {
+          "round": 14,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.835966000058761,
+              "generation_seconds": 0.32690834099992117,
+              "tokens_per_second": 97.88676514683276,
+              "peak_mib": 16.3876953125
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.542115999939597,
+              "generation_seconds": 0.4170024340000964,
+              "tokens_per_second": 76.73816119738188,
+              "peak_mib": 16.16015625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.62184599995453,
+              "generation_seconds": 0.4536952049999172,
+              "tokens_per_second": 70.53193343757256,
+              "peak_mib": 16.16162109375
+            }
+          }
+        },
+        {
+          "round": 15,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.539702000092802,
+              "generation_seconds": 0.4492831960000103,
+              "tokens_per_second": 71.22456456172304,
+              "peak_mib": 16.16162109375
+            },
+            "capacity": {
+              "ttft_ms": 10.78187199993863,
+              "generation_seconds": 0.3267471030000024,
+              "tokens_per_second": 97.93506876172599,
+              "peak_mib": 16.3876953125
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.54713399996399,
+              "generation_seconds": 0.41047054499995284,
+              "tokens_per_second": 77.95930887075875,
+              "peak_mib": 16.16015625
+            }
+          }
+        },
+        {
+          "round": 16,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.511689000073602,
+              "generation_seconds": 0.44897571399997105,
+              "tokens_per_second": 71.27334286059416,
+              "peak_mib": 16.16162109375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.29686499991567,
+              "generation_seconds": 0.4097913379999909,
+              "tokens_per_second": 78.08852221273821,
+              "peak_mib": 16.16015625
+            },
+            "capacity": {
+              "ttft_ms": 10.651037999991786,
+              "generation_seconds": 0.33081945000003543,
+              "tokens_per_second": 96.72950003392053,
+              "peak_mib": 16.3876953125
+            }
+          }
+        },
+        {
+          "round": 17,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.342486000055942,
+              "generation_seconds": 0.408846302000029,
+              "tokens_per_second": 78.26902149648825,
+              "peak_mib": 16.16015625
+            },
+            "capacity": {
+              "ttft_ms": 10.690569999951549,
+              "generation_seconds": 0.3381372430000056,
+              "tokens_per_second": 94.63612974451168,
+              "peak_mib": 16.3876953125
+            },
+            "grouped_original": {
+              "ttft_ms": 14.43966299996191,
+              "generation_seconds": 0.4448755439999559,
+              "tokens_per_second": 71.93022954753201,
+              "peak_mib": 16.16162109375
+            }
+          }
+        },
+        {
+          "round": 18,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.20330400005787,
+              "generation_seconds": 0.40679080199993223,
+              "tokens_per_second": 78.66451218335396,
+              "peak_mib": 16.16015625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.263507000009668,
+              "generation_seconds": 0.44374795099997755,
+              "tokens_per_second": 72.11300903562172,
+              "peak_mib": 16.16162109375
+            },
+            "capacity": {
+              "ttft_ms": 10.537182000007306,
+              "generation_seconds": 0.31945457300003,
+              "tokens_per_second": 100.17073695168858,
+              "peak_mib": 16.3876953125
+            }
+          }
+        },
+        {
+          "round": 19,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.519897999984096,
+              "generation_seconds": 0.3191548169999123,
+              "tokens_per_second": 100.26481912697808,
+              "peak_mib": 16.3876953125
+            },
+            "grouped_original": {
+              "ttft_ms": 14.403069999957552,
+              "generation_seconds": 0.4506140820000155,
+              "tokens_per_second": 71.0142032356612,
+              "peak_mib": 16.16162109375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.32085499996083,
+              "generation_seconds": 0.44128447299999607,
+              "tokens_per_second": 72.51558112265664,
+              "peak_mib": 16.16015625
+            }
+          }
+        },
+        {
+          "round": 20,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.690161000070475,
+              "generation_seconds": 0.32180708900000354,
+              "tokens_per_second": 99.43845581350648,
+              "peak_mib": 16.3876953125
+            },
+            "grouped_optimized": {
+              "ttft_ms": 14.924543000006452,
+              "generation_seconds": 0.4068302319999475,
+              "tokens_per_second": 78.65688801613969,
+              "peak_mib": 16.16015625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.410676000011335,
+              "generation_seconds": 0.4671039219999784,
+              "tokens_per_second": 68.50723895228069,
+              "peak_mib": 16.16162109375
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 4,
+      "prompt_length": 16,
+      "comparisons_against_grouped_original": {
+        "capacity": {
+          "first_step_max_abs_logit_diff": 0.0,
+          "first_step_argmax_matches": 4,
+          "exact_continuation_matches": 4
+        },
+        "grouped_optimized": {
+          "first_step_max_abs_logit_diff": 0.0,
+          "first_step_argmax_matches": 4,
+          "exact_continuation_matches": 4
+        }
+      },
+      "summary": {
+        "capacity": {
+          "ttft_ms": {
+            "q1": 10.483331500012127,
+            "median": 10.539402000006248,
+            "q3": 10.595836999954145,
+            "iqr": 0.1125054999420172
+          },
+          "tokens_per_second": {
+            "q1": 396.2209522478713,
+            "median": 398.0182821646823,
+            "q3": 399.57843247737213,
+            "iqr": 3.3574802295008226
+          },
+          "peak_mib": {
+            "q1": 17.22900390625,
+            "median": 17.22900390625,
+            "q3": 17.22900390625,
+            "iqr": 0.0
+          }
+        },
+        "grouped_original": {
+          "ttft_ms": {
+            "q1": 14.255078249988173,
+            "median": 14.340365999998994,
+            "q3": 14.470341750069338,
+            "iqr": 0.21526350008116424
+          },
+          "tokens_per_second": {
+            "q1": 286.862892875252,
+            "median": 289.7336155305349,
+            "q3": 292.33611847469155,
+            "iqr": 5.473225599439559
+          },
+          "peak_mib": {
+            "q1": 16.52587890625,
+            "median": 16.52587890625,
+            "q3": 16.52587890625,
+            "iqr": 0.0
+          }
+        },
+        "grouped_optimized": {
+          "ttft_ms": {
+            "q1": 13.188078500007805,
+            "median": 13.26014699998268,
+            "q3": 13.377840999936552,
+            "iqr": 0.18976249992874727
+          },
+          "tokens_per_second": {
+            "q1": 307.65593240793527,
+            "median": 314.63723335098217,
+            "q3": 316.792049579669,
+            "iqr": 9.136117171733758
+          },
+          "peak_mib": {
+            "q1": 16.52197265625,
+            "median": 16.52197265625,
+            "q3": 16.52197265625,
+            "iqr": 0.0
+          }
+        }
+      },
+      "optimized_over_original_throughput": {
+        "q1": 1.0715123721293944,
+        "median": 1.0811853337415935,
+        "q3": 1.0896656027220415,
+        "iqr": 0.018153230592647063
+      },
+      "samples": [
+        {
+          "round": 1,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.519896999994671,
+              "generation_seconds": 0.3208452160000661,
+              "tokens_per_second": 398.94626323483544,
+              "peak_mib": 17.22900390625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.498560999982146,
+              "generation_seconds": 0.4429165899999816,
+              "tokens_per_second": 288.99346488693345,
+              "peak_mib": 16.52587890625
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.342660000034812,
+              "generation_seconds": 0.4042024830000628,
+              "tokens_per_second": 316.6729680875813,
+              "peak_mib": 16.52197265625
+            }
+          }
+        },
+        {
+          "round": 2,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.551972000030219,
+              "generation_seconds": 0.3204278450000402,
+              "tokens_per_second": 399.4659078395136,
+              "peak_mib": 17.22900390625
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.227317999962906,
+              "generation_seconds": 0.40064473200004613,
+              "tokens_per_second": 319.48504442081435,
+              "peak_mib": 16.52197265625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.142023999966113,
+              "generation_seconds": 0.43782930400004716,
+              "tokens_per_second": 292.35137719330504,
+              "peak_mib": 16.52587890625
+            }
+          }
+        },
+        {
+          "round": 3,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.432247999934589,
+              "generation_seconds": 0.44108317500001704,
+              "tokens_per_second": 290.19470080670175,
+              "peak_mib": 16.52587890625
+            },
+            "capacity": {
+              "ttft_ms": 10.454775999960475,
+              "generation_seconds": 0.3164341270000932,
+              "tokens_per_second": 404.50757070194993,
+              "peak_mib": 17.22900390625
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.192344000003686,
+              "generation_seconds": 0.43479242800003703,
+              "tokens_per_second": 294.39335130277175,
+              "peak_mib": 16.52197265625
+            }
+          }
+        },
+        {
+          "round": 4,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.344480999966436,
+              "generation_seconds": 0.45705427199993665,
+              "tokens_per_second": 280.0542689162694,
+              "peak_mib": 16.52587890625
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.175282000020161,
+              "generation_seconds": 0.42731960800006163,
+              "tokens_per_second": 299.54160212554893,
+              "peak_mib": 16.52197265625
+            },
+            "capacity": {
+              "ttft_ms": 10.592980999945212,
+              "generation_seconds": 0.32442398000000594,
+              "tokens_per_second": 394.5454340335682,
+              "peak_mib": 17.22900390625
+            }
+          }
+        },
+        {
+          "round": 5,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.40121399994132,
+              "generation_seconds": 0.4262104519999639,
+              "tokens_per_second": 300.32111929533545,
+              "peak_mib": 16.52197265625
+            },
+            "capacity": {
+              "ttft_ms": 10.608467999986715,
+              "generation_seconds": 0.3268037010000171,
+              "tokens_per_second": 391.6724309067519,
+              "peak_mib": 17.22900390625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.498763000005965,
+              "generation_seconds": 0.44475822499998685,
+              "tokens_per_second": 287.79681365084093,
+              "peak_mib": 16.52587890625
+            }
+          }
+        },
+        {
+          "round": 6,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.200922000009996,
+              "generation_seconds": 0.4171797159999642,
+              "tokens_per_second": 306.82220417449776,
+              "peak_mib": 16.52197265625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.312597999946775,
+              "generation_seconds": 0.4508997630000522,
+              "tokens_per_second": 283.87684027233604,
+              "peak_mib": 16.52587890625
+            },
+            "capacity": {
+              "ttft_ms": 10.930869999924653,
+              "generation_seconds": 0.32169105100001616,
+              "tokens_per_second": 397.8972980507113,
+              "peak_mib": 17.22900390625
+            }
+          }
+        },
+        {
+          "round": 7,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.564405999957671,
+              "generation_seconds": 0.3214955439999585,
+              "tokens_per_second": 398.1392662786534,
+              "peak_mib": 17.22900390625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.483235000056993,
+              "generation_seconds": 0.442489301999899,
+              "tokens_per_second": 289.27253025436806,
+              "peak_mib": 16.52587890625
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.150477999943178,
+              "generation_seconds": 0.40456876300004296,
+              "tokens_per_second": 316.3862653429484,
+              "peak_mib": 16.52197265625
+            }
+          }
+        },
+        {
+          "round": 8,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.513374999959524,
+              "generation_seconds": 0.32145282900000893,
+              "tokens_per_second": 398.19217145541575,
+              "peak_mib": 17.22900390625
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.246558999981062,
+              "generation_seconds": 0.40359541199995874,
+              "tokens_per_second": 317.14929405593216,
+              "peak_mib": 16.52197265625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.295314000037251,
+              "generation_seconds": 0.43986423799992735,
+              "tokens_per_second": 290.99887861313505,
+              "peak_mib": 16.52587890625
+            }
+          }
+        },
+        {
+          "round": 9,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.26097099999879,
+              "generation_seconds": 0.4375844840000127,
+              "tokens_per_second": 292.5149420974357,
+              "peak_mib": 16.52587890625
+            },
+            "capacity": {
+              "ttft_ms": 10.511221999990994,
+              "generation_seconds": 0.31837019700003566,
+              "tokens_per_second": 402.0476828739898,
+              "peak_mib": 17.22900390625
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.232325999979366,
+              "generation_seconds": 0.40482942599999205,
+              "tokens_per_second": 316.18254943750685,
+              "peak_mib": 16.52197265625
+            }
+          }
+        },
+        {
+          "round": 10,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.237399999956324,
+              "generation_seconds": 0.4378597749999926,
+              "tokens_per_second": 292.3310322351537,
+              "peak_mib": 16.52587890625
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.104870000006485,
+              "generation_seconds": 0.40487841799995294,
+              "tokens_per_second": 316.1442900125511,
+              "peak_mib": 16.52197265625
+            },
+            "capacity": {
+              "ttft_ms": 10.434175000000323,
+              "generation_seconds": 0.3230394750000869,
+              "tokens_per_second": 396.2364042350105,
+              "peak_mib": 17.22900390625
+            }
+          }
+        },
+        {
+          "round": 11,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.47152100004223,
+              "generation_seconds": 0.40583548200004316,
+              "tokens_per_second": 315.3987408128755,
+              "peak_mib": 16.52197265625
+            },
+            "capacity": {
+              "ttft_ms": 10.665198999959102,
+              "generation_seconds": 0.3229536129999815,
+              "tokens_per_second": 396.34174955029016,
+              "peak_mib": 17.22900390625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.466044000073452,
+              "generation_seconds": 0.45908362399995895,
+              "tokens_per_second": 278.81630558882983,
+              "peak_mib": 16.52587890625
+            }
+          }
+        },
+        {
+          "round": 12,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.298017000010987,
+              "generation_seconds": 0.4092034560000002,
+              "tokens_per_second": 312.8028322419641,
+              "peak_mib": 16.52197265625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.104355999961626,
+              "generation_seconds": 0.43872958000008566,
+              "tokens_per_second": 291.7514702336118,
+              "peak_mib": 16.52587890625
+            },
+            "capacity": {
+              "ttft_ms": 10.529688000019632,
+              "generation_seconds": 0.32006720900005803,
+              "tokens_per_second": 399.9160063909477,
+              "peak_mib": 17.22900390625
+            }
+          }
+        },
+        {
+          "round": 13,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.48222600002191,
+              "generation_seconds": 0.32308987299995806,
+              "tokens_per_second": 396.1745962864538,
+              "peak_mib": 17.22900390625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.424209000026167,
+              "generation_seconds": 0.4549681769999552,
+              "tokens_per_second": 281.338358308987,
+              "peak_mib": 16.52587890625
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.277777000098467,
+              "generation_seconds": 0.4319273500000236,
+              "tokens_per_second": 296.3461332096544,
+              "peak_mib": 16.52197265625
+            }
+          }
+        },
+        {
+          "round": 14,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.549115999992864,
+              "generation_seconds": 0.3226362399999516,
+              "tokens_per_second": 396.7316256847625,
+              "peak_mib": 17.22900390625
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.641748000054577,
+              "generation_seconds": 0.4156737019999355,
+              "tokens_per_second": 307.9338418190811,
+              "peak_mib": 16.52197265625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.455334999979641,
+              "generation_seconds": 0.44724778799991327,
+              "tokens_per_second": 286.1948195929922,
+              "peak_mib": 16.52587890625
+            }
+          }
+        },
+        {
+          "round": 15,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.336251000031552,
+              "generation_seconds": 0.442497067999966,
+              "tokens_per_second": 289.26745340606374,
+              "peak_mib": 16.52587890625
+            },
+            "capacity": {
+              "ttft_ms": 10.579755999970075,
+              "generation_seconds": 0.336934379000013,
+              "tokens_per_second": 379.89593219869994,
+              "peak_mib": 17.22900390625
+            },
+            "grouped_optimized": {
+              "ttft_ms": 16.951101000017843,
+              "generation_seconds": 0.4154521039999963,
+              "tokens_per_second": 308.09809065258975,
+              "peak_mib": 16.52197265625
+            }
+          }
+        },
+        {
+          "round": 16,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.668548000031478,
+              "generation_seconds": 0.44586007500004143,
+              "tokens_per_second": 287.0855839693386,
+              "peak_mib": 16.52587890625
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.839300000086041,
+              "generation_seconds": 0.41141207200007557,
+              "tokens_per_second": 311.1235880311662,
+              "peak_mib": 16.52197265625
+            },
+            "capacity": {
+              "ttft_ms": 10.681783999984873,
+              "generation_seconds": 0.33602428199992573,
+              "tokens_per_second": 380.9248523296548,
+              "peak_mib": 17.22900390625
+            }
+          }
+        },
+        {
+          "round": 17,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.370049999934963,
+              "generation_seconds": 0.4078047120000292,
+              "tokens_per_second": 313.87572588908887,
+              "peak_mib": 16.52197265625
+            },
+            "capacity": {
+              "ttft_ms": 10.604404999980943,
+              "generation_seconds": 0.3226539199999934,
+              "tokens_per_second": 396.7098865558572,
+              "peak_mib": 17.22900390625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.565004000019144,
+              "generation_seconds": 0.43938094800000727,
+              "tokens_per_second": 291.31895814471653,
+              "peak_mib": 16.52587890625
+            }
+          }
+        },
+        {
+          "round": 18,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.126075000059245,
+              "generation_seconds": 0.4012348539999948,
+              "tokens_per_second": 319.0151571428579,
+              "peak_mib": 16.52197265625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.19914499990682,
+              "generation_seconds": 0.43718524200005504,
+              "tokens_per_second": 292.78206971127327,
+              "peak_mib": 16.52587890625
+            },
+            "capacity": {
+              "ttft_ms": 10.461922999979834,
+              "generation_seconds": 0.3209226689999696,
+              "tokens_per_second": 398.8499796504314,
+              "peak_mib": 17.22900390625
+            }
+          }
+        },
+        {
+          "round": 19,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.442656000009265,
+              "generation_seconds": 0.3185722059999989,
+              "tokens_per_second": 401.7927414546655,
+              "peak_mib": 17.22900390625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.320457000053466,
+              "generation_seconds": 0.4359672649999311,
+              "tokens_per_second": 293.6000252221236,
+              "peak_mib": 16.52587890625
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.140776999989612,
+              "generation_seconds": 0.40054924100002154,
+              "tokens_per_second": 319.56120970403515,
+              "peak_mib": 16.52197265625
+            }
+          }
+        },
+        {
+          "round": 20,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.483700000008866,
+              "generation_seconds": 0.31796145099997375,
+              "tokens_per_second": 402.56452345857036,
+              "peak_mib": 17.22900390625
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.273734999984299,
+              "generation_seconds": 0.40105744799996046,
+              "tokens_per_second": 319.15627209599313,
+              "peak_mib": 16.52197265625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.220266000052106,
+              "generation_seconds": 0.4363288009999451,
+              "tokens_per_second": 293.356752308487,
+              "peak_mib": 16.52587890625
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 4,
+      "prompt_length": 32,
+      "comparisons_against_grouped_original": {
+        "capacity": {
+          "first_step_max_abs_logit_diff": 0.0,
+          "first_step_argmax_matches": 4,
+          "exact_continuation_matches": 4
+        },
+        "grouped_optimized": {
+          "first_step_max_abs_logit_diff": 0.0,
+          "first_step_argmax_matches": 4,
+          "exact_continuation_matches": 4
+        }
+      },
+      "summary": {
+        "capacity": {
+          "ttft_ms": {
+            "q1": 10.594346499971152,
+            "median": 10.620627999969656,
+            "q3": 10.723664999972016,
+            "iqr": 0.12931850000086342
+          },
+          "tokens_per_second": {
+            "q1": 376.1957534627965,
+            "median": 387.0477696378116,
+            "q3": 396.04410042354044,
+            "iqr": 19.848346960743925
+          },
+          "peak_mib": {
+            "q1": 17.7392578125,
+            "median": 17.7392578125,
+            "q3": 17.7392578125,
+            "iqr": 0.0
+          }
+        },
+        "grouped_original": {
+          "ttft_ms": {
+            "q1": 14.41147500003126,
+            "median": 14.470915500055526,
+            "q3": 14.581567999954359,
+            "iqr": 0.17009299992309934
+          },
+          "tokens_per_second": {
+            "q1": 281.1145868019576,
+            "median": 286.51513638797064,
+            "q3": 290.08508999332656,
+            "iqr": 8.970503191368948
+          },
+          "peak_mib": {
+            "q1": 16.7109375,
+            "median": 16.7109375,
+            "q3": 16.7109375,
+            "iqr": 0.0
+          }
+        },
+        "grouped_optimized": {
+          "ttft_ms": {
+            "q1": 13.301738499961857,
+            "median": 13.372428000025138,
+            "q3": 13.491127250063073,
+            "iqr": 0.18938875010121592
+          },
+          "tokens_per_second": {
+            "q1": 307.51877293317733,
+            "median": 311.8743248343022,
+            "q3": 314.2012433996445,
+            "iqr": 6.68247046646718
+          },
+          "peak_mib": {
+            "q1": 16.7060546875,
+            "median": 16.7060546875,
+            "q3": 16.7060546875,
+            "iqr": 0.0
+          }
+        }
+      },
+      "optimized_over_original_throughput": {
+        "q1": 1.0608822261114306,
+        "median": 1.0893884667473883,
+        "q3": 1.1157427202302466,
+        "iqr": 0.054860494118815994
+      },
+      "samples": [
+        {
+          "round": 1,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.609125999962998,
+              "generation_seconds": 0.3232631679999258,
+              "tokens_per_second": 395.96221490977086,
+              "peak_mib": 17.7392578125
+            },
+            "grouped_original": {
+              "ttft_ms": 14.577933999930792,
+              "generation_seconds": 0.45960219699998106,
+              "tokens_per_second": 278.50171482101354,
+              "peak_mib": 16.7109375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.267929999983608,
+              "generation_seconds": 0.40578226700006326,
+              "tokens_per_second": 315.44010275831016,
+              "peak_mib": 16.7060546875
+            }
+          }
+        },
+        {
+          "round": 2,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.629375000007713,
+              "generation_seconds": 0.3229959840000447,
+              "tokens_per_second": 396.2897569648491,
+              "peak_mib": 17.7392578125
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.354791999972804,
+              "generation_seconds": 0.4136424390000002,
+              "tokens_per_second": 309.4460044028508,
+              "peak_mib": 16.7060546875
+            },
+            "grouped_original": {
+              "ttft_ms": 15.237296999998762,
+              "generation_seconds": 0.4413441629999397,
+              "tokens_per_second": 290.0230947429965,
+              "peak_mib": 16.7109375
+            }
+          }
+        },
+        {
+          "round": 3,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.484825999943496,
+              "generation_seconds": 0.4404349019999927,
+              "tokens_per_second": 290.62183632304897,
+              "peak_mib": 16.7109375
+            },
+            "capacity": {
+              "ttft_ms": 10.665864000088732,
+              "generation_seconds": 0.3239253469999994,
+              "tokens_per_second": 395.15277574125815,
+              "peak_mib": 17.7392578125
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.378657999965071,
+              "generation_seconds": 0.420541149000087,
+              "tokens_per_second": 304.3697395708916,
+              "peak_mib": 16.7060546875
+            }
+          }
+        },
+        {
+          "round": 4,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.2199569999093,
+              "generation_seconds": 0.4364479680000386,
+              "tokens_per_second": 293.2766546870226,
+              "peak_mib": 16.7109375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.099305999958233,
+              "generation_seconds": 0.3992855240001063,
+              "tokens_per_second": 320.57260357870103,
+              "peak_mib": 16.7060546875
+            },
+            "capacity": {
+              "ttft_ms": 10.492675999898893,
+              "generation_seconds": 0.3178131619999931,
+              "tokens_per_second": 402.7523567447555,
+              "peak_mib": 17.7392578125
+            }
+          }
+        },
+        {
+          "round": 5,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.192576000051304,
+              "generation_seconds": 0.4300510900000063,
+              "tokens_per_second": 297.63905493181784,
+              "peak_mib": 16.7060546875
+            },
+            "capacity": {
+              "ttft_ms": 10.749038999961158,
+              "generation_seconds": 0.3492944690000286,
+              "tokens_per_second": 366.45298268375825,
+              "peak_mib": 17.7392578125
+            },
+            "grouped_original": {
+              "ttft_ms": 14.78648499994506,
+              "generation_seconds": 0.4483758050000688,
+              "tokens_per_second": 285.47481503820296,
+              "peak_mib": 16.7109375
+            }
+          }
+        },
+        {
+          "round": 6,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.444156999980805,
+              "generation_seconds": 0.4242853019999302,
+              "tokens_per_second": 301.6837948348752,
+              "peak_mib": 16.7060546875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.444342000047072,
+              "generation_seconds": 0.4439496620000227,
+              "tokens_per_second": 288.3209763542819,
+              "peak_mib": 16.7109375
+            },
+            "capacity": {
+              "ttft_ms": 10.602185999914582,
+              "generation_seconds": 0.32250454899997294,
+              "tokens_per_second": 396.8936264524155,
+              "peak_mib": 17.7392578125
+            }
+          }
+        },
+        {
+          "round": 7,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.6118809999316,
+              "generation_seconds": 0.3214974640000037,
+              "tokens_per_second": 398.136888569667,
+              "peak_mib": 17.7392578125
+            },
+            "grouped_original": {
+              "ttft_ms": 14.411963000043215,
+              "generation_seconds": 0.4390749350000078,
+              "tokens_per_second": 291.521992709508,
+              "peak_mib": 16.7109375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.247169999999642,
+              "generation_seconds": 0.40146740800003045,
+              "tokens_per_second": 318.83036443145164,
+              "peak_mib": 16.7060546875
+            }
+          }
+        },
+        {
+          "round": 8,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.59462499995334,
+              "generation_seconds": 0.3364658660000259,
+              "tokens_per_second": 380.42491953697953,
+              "peak_mib": 17.7392578125
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.40870600006383,
+              "generation_seconds": 0.40815150800005995,
+              "tokens_per_second": 313.6090336336114,
+              "peak_mib": 16.7060546875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.42684599999211,
+              "generation_seconds": 0.4629347149999603,
+              "tokens_per_second": 276.49687062248285,
+              "peak_mib": 16.7109375
+            }
+          }
+        },
+        {
+          "round": 9,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.223247000018091,
+              "generation_seconds": 0.4384954370000287,
+              "tokens_per_second": 291.90725649441964,
+              "peak_mib": 16.7109375
+            },
+            "capacity": {
+              "ttft_ms": 10.518373999957475,
+              "generation_seconds": 0.33415780300003917,
+              "tokens_per_second": 383.0525543645168,
+              "peak_mib": 17.7392578125
+            },
+            "grouped_optimized": {
+              "ttft_ms": 18.393772999957037,
+              "generation_seconds": 0.4148188179999579,
+              "tokens_per_second": 308.5684507206059,
+              "peak_mib": 16.7060546875
+            }
+          }
+        },
+        {
+          "round": 10,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.457875000061904,
+              "generation_seconds": 0.4549840199999835,
+              "tokens_per_second": 281.32856182510466,
+              "peak_mib": 16.7109375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 16.895707000003313,
+              "generation_seconds": 0.41287634399998296,
+              "tokens_per_second": 310.02018367030803,
+              "peak_mib": 16.7060546875
+            },
+            "capacity": {
+              "ttft_ms": 11.055055999918295,
+              "generation_seconds": 0.34459216499999457,
+              "tokens_per_second": 371.4535993585403,
+              "peak_mib": 17.7392578125
+            }
+          }
+        },
+        {
+          "round": 11,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.731928000083826,
+              "generation_seconds": 0.4074496389999922,
+              "tokens_per_second": 314.1492536701019,
+              "peak_mib": 16.7060546875
+            },
+            "capacity": {
+              "ttft_ms": 10.633623999979136,
+              "generation_seconds": 0.33663991299999907,
+              "tokens_per_second": 380.22823514691305,
+              "peak_mib": 17.7392578125
+            },
+            "grouped_original": {
+              "ttft_ms": 14.483956000049147,
+              "generation_seconds": 0.44231408699999974,
+              "tokens_per_second": 289.38712051465836,
+              "peak_mib": 16.7109375
+            }
+          }
+        },
+        {
+          "round": 12,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.351201999967088,
+              "generation_seconds": 0.40294713699995555,
+              "tokens_per_second": 317.659534580622,
+              "peak_mib": 16.7060546875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.351552999983141,
+              "generation_seconds": 0.45269741999993585,
+              "tokens_per_second": 282.74956813320944,
+              "peak_mib": 16.7109375
+            },
+            "capacity": {
+              "ttft_ms": 10.593511000024591,
+              "generation_seconds": 0.3388247010000214,
+              "tokens_per_second": 377.7764714975486,
+              "peak_mib": 17.7392578125
+            }
+          }
+        },
+        {
+          "round": 13,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.760284000070897,
+              "generation_seconds": 0.3456472290000647,
+              "tokens_per_second": 370.3197632172426,
+              "peak_mib": 17.7392578125
+            },
+            "grouped_original": {
+              "ttft_ms": 14.570060999972156,
+              "generation_seconds": 0.4624560859999747,
+              "tokens_per_second": 276.78303708172416,
+              "peak_mib": 16.7109375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.220195000030799,
+              "generation_seconds": 0.40718009600004734,
+              "tokens_per_second": 314.35721258827226,
+              "peak_mib": 16.7060546875
+            }
+          }
+        },
+        {
+          "round": 14,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.588869999992312,
+              "generation_seconds": 0.3228117439999778,
+              "tokens_per_second": 396.51593344760346,
+              "peak_mib": 17.7392578125
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.313007999954607,
+              "generation_seconds": 0.42073666900000717,
+              "tokens_per_second": 304.2282962980767,
+              "peak_mib": 16.7060546875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.516752000076849,
+              "generation_seconds": 0.44331037500001,
+              "tokens_per_second": 288.73675695047086,
+              "peak_mib": 16.7109375
+            }
+          }
+        },
+        {
+          "round": 15,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.376448000007258,
+              "generation_seconds": 0.45356032699999105,
+              "tokens_per_second": 282.2116317946885,
+              "peak_mib": 16.7109375
+            },
+            "capacity": {
+              "ttft_ms": 10.732913999959237,
+              "generation_seconds": 0.32487520299991957,
+              "tokens_per_second": 393.9974452283195,
+              "peak_mib": 17.7392578125
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.366198000085205,
+              "generation_seconds": 0.42702071999997315,
+              "tokens_per_second": 299.75126265537665,
+              "peak_mib": 16.7060546875
+            }
+          }
+        },
+        {
+          "round": 16,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.41972399993574,
+              "generation_seconds": 0.44096711899999264,
+              "tokens_per_second": 290.27107574431676,
+              "peak_mib": 16.7109375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.424020999991626,
+              "generation_seconds": 0.4075099220000311,
+              "tokens_per_second": 314.10278152685135,
+              "peak_mib": 16.7060546875
+            },
+            "capacity": {
+              "ttft_ms": 10.679266000011012,
+              "generation_seconds": 0.3462883930000089,
+              "tokens_per_second": 369.63410436917735,
+              "peak_mib": 17.7392578125
+            }
+          }
+        },
+        {
+          "round": 17,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.482051000096362,
+              "generation_seconds": 0.4108511270000008,
+              "tokens_per_second": 311.54837260553444,
+              "peak_mib": 16.7060546875
+            },
+            "capacity": {
+              "ttft_ms": 10.720581999976275,
+              "generation_seconds": 0.32964748599999893,
+              "tokens_per_second": 388.2935724860963,
+              "peak_mib": 17.7392578125
+            },
+            "grouped_original": {
+              "ttft_ms": 16.774253999983557,
+              "generation_seconds": 0.45281783999996605,
+              "tokens_per_second": 282.67437519689946,
+              "peak_mib": 16.7109375
+            }
+          }
+        },
+        {
+          "round": 18,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.341454000055819,
+              "generation_seconds": 0.40795809100006863,
+              "tokens_per_second": 313.7577188044506,
+              "peak_mib": 16.7060546875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.410010999995393,
+              "generation_seconds": 0.4563724650000722,
+              "tokens_per_second": 280.47266173251654,
+              "peak_mib": 16.7109375
+            },
+            "capacity": {
+              "ttft_ms": 10.595957999953498,
+              "generation_seconds": 0.32395838000002186,
+              "tokens_per_second": 395.11248327637446,
+              "peak_mib": 17.7392578125
+            }
+          }
+        },
+        {
+          "round": 19,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.576677000017298,
+              "generation_seconds": 0.33177643199996965,
+              "tokens_per_second": 385.80196678952683,
+              "peak_mib": 17.7392578125
+            },
+            "grouped_original": {
+              "ttft_ms": 14.776269999970282,
+              "generation_seconds": 0.4590136869999242,
+              "tokens_per_second": 278.8587870583936,
+              "peak_mib": 16.7109375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.595893000001524,
+              "generation_seconds": 0.4117581269999846,
+              "tokens_per_second": 310.86210958989716,
+              "peak_mib": 16.7060546875
+            }
+          }
+        },
+        {
+          "round": 20,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 12.624587000004794,
+              "generation_seconds": 0.3554339209999853,
+              "tokens_per_second": 360.1231971329076,
+              "peak_mib": 17.7392578125
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.518355999963205,
+              "generation_seconds": 0.4099932300000546,
+              "tokens_per_second": 312.2002770630699,
+              "peak_mib": 16.7060546875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.59247000002506,
+              "generation_seconds": 0.44513152700005776,
+              "tokens_per_second": 287.55545773773827,
+              "peak_mib": 16.7109375
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 16,
+      "prompt_length": 16,
+      "comparisons_against_grouped_original": {
+        "capacity": {
+          "first_step_max_abs_logit_diff": 0.0,
+          "first_step_argmax_matches": 16,
+          "exact_continuation_matches": 16
+        },
+        "grouped_optimized": {
+          "first_step_max_abs_logit_diff": 0.0,
+          "first_step_argmax_matches": 16,
+          "exact_continuation_matches": 16
+        }
+      },
+      "summary": {
+        "capacity": {
+          "ttft_ms": {
+            "q1": 10.613711749954291,
+            "median": 10.644001499997557,
+            "q3": 10.75271700005942,
+            "iqr": 0.13900525010512865
+          },
+          "tokens_per_second": {
+            "q1": 1499.8114374129618,
+            "median": 1564.3398232247114,
+            "q3": 1578.1964751648413,
+            "iqr": 78.38503775187951
+          },
+          "peak_mib": {
+            "q1": 21.73388671875,
+            "median": 21.73388671875,
+            "q3": 21.73388671875,
+            "iqr": 0.0
+          }
+        },
+        "grouped_original": {
+          "ttft_ms": {
+            "q1": 14.345947500004286,
+            "median": 14.417012999956569,
+            "q3": 14.60767774997862,
+            "iqr": 0.2617302499743346
+          },
+          "tokens_per_second": {
+            "q1": 1135.8948535519771,
+            "median": 1148.1907748675221,
+            "q3": 1152.379828298524,
+            "iqr": 16.484974746546868
+          },
+          "peak_mib": {
+            "q1": 18.65380859375,
+            "median": 18.65380859375,
+            "q3": 18.65380859375,
+            "iqr": 0.0
+          }
+        },
+        "grouped_optimized": {
+          "ttft_ms": {
+            "q1": 13.193047749979314,
+            "median": 13.308179499972539,
+            "q3": 13.469314750039985,
+            "iqr": 0.2762670000606704
+          },
+          "tokens_per_second": {
+            "q1": 1248.8876917211164,
+            "median": 1254.852688341281,
+            "q3": 1259.8473370574527,
+            "iqr": 10.95964533633628
+          },
+          "peak_mib": {
+            "q1": 18.63916015625,
+            "median": 18.63916015625,
+            "q3": 18.63916015625,
+            "iqr": 0.0
+          }
+        }
+      },
+      "optimized_over_original_throughput": {
+        "q1": 1.08586078078029,
+        "median": 1.0890238883270702,
+        "q3": 1.1030441719877928,
+        "iqr": 0.017183391207502785
+      },
+      "samples": [
+        {
+          "round": 1,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.53173999991941,
+              "generation_seconds": 0.31966725999996015,
+              "tokens_per_second": 1601.6654317369373,
+              "peak_mib": 21.73388671875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.296217000037359,
+              "generation_seconds": 0.43716762600001857,
+              "tokens_per_second": 1171.175470344591,
+              "peak_mib": 18.65380859375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.064267999993717,
+              "generation_seconds": 0.40410383700009334,
+              "tokens_per_second": 1267.0010851688146,
+              "peak_mib": 18.63916015625
+            }
+          }
+        },
+        {
+          "round": 2,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.54208400000789,
+              "generation_seconds": 0.3193042490000835,
+              "tokens_per_second": 1603.4863350655448,
+              "peak_mib": 21.73388671875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.13985199999479,
+              "generation_seconds": 0.4038983030000054,
+              "tokens_per_second": 1267.6458311338663,
+              "peak_mib": 18.63916015625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.605816999960552,
+              "generation_seconds": 0.4451600080000162,
+              "tokens_per_second": 1150.1482406298755,
+              "peak_mib": 18.65380859375
+            }
+          }
+        },
+        {
+          "round": 3,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.254858999947828,
+              "generation_seconds": 0.4384836039999982,
+              "tokens_per_second": 1167.6605358315794,
+              "peak_mib": 18.65380859375
+            },
+            "capacity": {
+              "ttft_ms": 10.5917909999107,
+              "generation_seconds": 0.32476084500001434,
+              "tokens_per_second": 1576.5447340179737,
+              "peak_mib": 21.73388671875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.283854999940559,
+              "generation_seconds": 0.40384075099996153,
+              "tokens_per_second": 1267.8264853960932,
+              "peak_mib": 18.63916015625
+            }
+          }
+        },
+        {
+          "round": 4,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.222525000036512,
+              "generation_seconds": 0.44242993300008493,
+              "tokens_per_second": 1157.2453891809841,
+              "peak_mib": 18.65380859375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.03941699995903,
+              "generation_seconds": 0.40661193599999024,
+              "tokens_per_second": 1259.1858592169126,
+              "peak_mib": 18.63916015625
+            },
+            "capacity": {
+              "ttft_ms": 10.76020100003916,
+              "generation_seconds": 0.32782527599999867,
+              "tokens_per_second": 1561.8075770338162,
+              "peak_mib": 21.73388671875
+            }
+          }
+        },
+        {
+          "round": 5,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.603506999970705,
+              "generation_seconds": 0.4113509259999546,
+              "tokens_per_second": 1244.6793422316412,
+              "peak_mib": 18.63916015625
+            },
+            "capacity": {
+              "ttft_ms": 10.687542000027861,
+              "generation_seconds": 0.35074425100003737,
+              "tokens_per_second": 1459.7530780339018,
+              "peak_mib": 21.73388671875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.702346000035504,
+              "generation_seconds": 0.44668044100001225,
+              "tokens_per_second": 1146.2333091051685,
+              "peak_mib": 18.65380859375
+            }
+          }
+        },
+        {
+          "round": 6,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.216957999929946,
+              "generation_seconds": 0.4069889840000087,
+              "tokens_per_second": 1258.0193079623723,
+              "peak_mib": 18.63916015625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.336351999986618,
+              "generation_seconds": 0.45334484499994687,
+              "tokens_per_second": 1129.3830858494928,
+              "peak_mib": 18.65380859375
+            },
+            "capacity": {
+              "ttft_ms": 10.693893000052412,
+              "generation_seconds": 0.3260014840000167,
+              "tokens_per_second": 1570.544997887107,
+              "peak_mib": 21.73388671875
+            }
+          }
+        },
+        {
+          "round": 7,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.636106999982076,
+              "generation_seconds": 0.3632267870000305,
+              "tokens_per_second": 1409.5876689842178,
+              "peak_mib": 21.73388671875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.641087000086372,
+              "generation_seconds": 0.444600658000013,
+              "tokens_per_second": 1151.5952367303626,
+              "peak_mib": 18.65380859375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.21289899999556,
+              "generation_seconds": 0.4081111469999996,
+              "tokens_per_second": 1254.560194603066,
+              "peak_mib": 18.63916015625
+            }
+          }
+        },
+        {
+          "round": 8,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.745707999944898,
+              "generation_seconds": 0.32553781800004344,
+              "tokens_per_second": 1572.7819371202263,
+              "peak_mib": 21.73388671875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.406677000034506,
+              "generation_seconds": 0.4093316149999282,
+              "tokens_per_second": 1250.81958304171,
+              "peak_mib": 18.63916015625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.407950999952845,
+              "generation_seconds": 0.44457766400000764,
+              "tokens_per_second": 1151.6547983840933,
+              "peak_mib": 18.65380859375
+            }
+          }
+        },
+        {
+          "round": 9,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.360551999970994,
+              "generation_seconds": 0.45688958299990645,
+              "tokens_per_second": 1120.6208656328783,
+              "peak_mib": 18.65380859375
+            },
+            "capacity": {
+              "ttft_ms": 10.630934000005254,
+              "generation_seconds": 0.3419543180000346,
+              "tokens_per_second": 1497.2760191902246,
+              "peak_mib": 21.73388671875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.381442999957471,
+              "generation_seconds": 0.4072825120000516,
+              "tokens_per_second": 1257.1126550111612,
+              "peak_mib": 18.63916015625
+            }
+          }
+        },
+        {
+          "round": 10,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.347649999990608,
+              "generation_seconds": 0.44795559300007426,
+              "tokens_per_second": 1142.9704372502724,
+              "peak_mib": 18.65380859375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.21972999994614,
+              "generation_seconds": 0.4059229330000562,
+              "tokens_per_second": 1261.3231684545626,
+              "peak_mib": 18.63916015625
+            },
+            "capacity": {
+              "ttft_ms": 10.575943000048937,
+              "generation_seconds": 0.3267656689999967,
+              "tokens_per_second": 1566.8720694156068,
+              "peak_mib": 21.73388671875
+            }
+          }
+        },
+        {
+          "round": 11,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 17.455939999990733,
+              "generation_seconds": 0.46123361299999033,
+              "tokens_per_second": 1110.0665380170606,
+              "peak_mib": 18.63916015625
+            },
+            "capacity": {
+              "ttft_ms": 10.642977999964387,
+              "generation_seconds": 0.32377523399998154,
+              "tokens_per_second": 1581.3439270034755,
+              "peak_mib": 21.73388671875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.459463999969557,
+              "generation_seconds": 0.4450704839999844,
+              "tokens_per_second": 1150.379587966606,
+              "peak_mib": 18.65380859375
+            }
+          }
+        },
+        {
+          "round": 12,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.177957000038987,
+              "generation_seconds": 0.4084091800000351,
+              "tokens_per_second": 1253.6446903567544,
+              "peak_mib": 18.63916015625
+            },
+            "grouped_original": {
+              "ttft_ms": 15.379288000076485,
+              "generation_seconds": 0.446776409999984,
+              "tokens_per_second": 1145.987094529047,
+              "peak_mib": 18.65380859375
+            },
+            "capacity": {
+              "ttft_ms": 10.75256400008584,
+              "generation_seconds": 0.3406843300000446,
+              "tokens_per_second": 1502.8574986114945,
+              "peak_mib": 21.73388671875
+            }
+          }
+        },
+        {
+          "round": 13,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 12.40054599998075,
+              "generation_seconds": 0.32867874900000515,
+              "tokens_per_second": 1557.7520650718795,
+              "peak_mib": 21.73388671875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.56099400002131,
+              "generation_seconds": 0.4639239020000332,
+              "tokens_per_second": 1103.6292758202474,
+              "peak_mib": 18.65380859375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 16.80386800001088,
+              "generation_seconds": 0.4340627530000347,
+              "tokens_per_second": 1179.5529481884823,
+              "peak_mib": 18.63916015625
+            }
+          }
+        },
+        {
+          "round": 14,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.619695999935175,
+              "generation_seconds": 0.3245808940000643,
+              "tokens_per_second": 1577.4187867012856,
+              "peak_mib": 21.73388671875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.421039000036217,
+              "generation_seconds": 0.41014607900001465,
+              "tokens_per_second": 1248.3357179674067,
+              "peak_mib": 18.63916015625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.399650999962432,
+              "generation_seconds": 0.4571592040000496,
+              "tokens_per_second": 1119.9599516319581,
+              "peak_mib": 18.65380859375
+            }
+          }
+        },
+        {
+          "round": 15,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.426074999960292,
+              "generation_seconds": 0.45415589599997475,
+              "tokens_per_second": 1127.3661852890014,
+              "peak_mib": 18.65380859375
+            },
+            "capacity": {
+              "ttft_ms": 10.753175999980158,
+              "generation_seconds": 0.34118399099997987,
+              "tokens_per_second": 1500.6565768205407,
+              "peak_mib": 21.73388671875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 15.467411000031461,
+              "generation_seconds": 0.409904417000007,
+              "tokens_per_second": 1249.071682972353,
+              "peak_mib": 18.63916015625
+            }
+          }
+        },
+        {
+          "round": 16,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.36169599992354,
+              "generation_seconds": 0.44484629800001585,
+              "tokens_per_second": 1150.959336521177,
+              "peak_mib": 18.65380859375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.198077999959423,
+              "generation_seconds": 0.4086268190000055,
+              "tokens_per_second": 1252.9769858301765,
+              "peak_mib": 18.63916015625
+            },
+            "capacity": {
+              "ttft_ms": 11.236373000087951,
+              "generation_seconds": 0.35401241900001423,
+              "tokens_per_second": 1446.2769454423558,
+              "peak_mib": 21.73388671875
+            }
+          }
+        },
+        {
+          "round": 17,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.774398000009569,
+              "generation_seconds": 0.40652071900001374,
+              "tokens_per_second": 1259.4684011664917,
+              "peak_mib": 18.63916015625
+            },
+            "capacity": {
+              "ttft_ms": 10.61356100001376,
+              "generation_seconds": 0.32394206300000405,
+              "tokens_per_second": 1580.5295405555084,
+              "peak_mib": 21.73388671875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.478135999979713,
+              "generation_seconds": 0.4434609319999936,
+              "tokens_per_second": 1154.554918041816,
+              "peak_mib": 18.65380859375
+            }
+          }
+        },
+        {
+          "round": 18,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.166686000090522,
+              "generation_seconds": 0.40603206799994496,
+              "tokens_per_second": 1260.9841447303354,
+              "peak_mib": 18.63916015625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.649113000018588,
+              "generation_seconds": 0.4419614519999868,
+              "tokens_per_second": 1158.472074166358,
+              "peak_mib": 18.65380859375
+            },
+            "capacity": {
+              "ttft_ms": 10.645025000030728,
+              "generation_seconds": 0.32362074799993934,
+              "tokens_per_second": 1582.0988090667659,
+              "peak_mib": 21.73388671875
+            }
+          }
+        },
+        {
+          "round": 19,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.613761999934468,
+              "generation_seconds": 0.33120661400005247,
+              "tokens_per_second": 1545.8628492241369,
+              "peak_mib": 21.73388671875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.613260000032824,
+              "generation_seconds": 0.44866558299997905,
+              "tokens_per_second": 1141.1617458520857,
+              "peak_mib": 18.65380859375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.33250400000452,
+              "generation_seconds": 0.41612156999997296,
+              "tokens_per_second": 1230.4096612920914,
+              "peak_mib": 18.63916015625
+            }
+          }
+        },
+        {
+          "round": 20,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 13.48967800004175,
+              "generation_seconds": 0.3425286799999867,
+              "tokens_per_second": 1494.7653434451674,
+              "peak_mib": 21.73388671875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.424584000063078,
+              "generation_seconds": 0.4079209379999611,
+              "tokens_per_second": 1255.1451820794962,
+              "peak_mib": 18.63916015625
+            },
+            "grouped_original": {
+              "ttft_ms": 14.340840000045318,
+              "generation_seconds": 0.449886255000024,
+              "tokens_per_second": 1138.0654427861386,
+              "peak_mib": 18.65380859375
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 16,
+      "prompt_length": 32,
+      "comparisons_against_grouped_original": {
+        "capacity": {
+          "first_step_max_abs_logit_diff": 0.0,
+          "first_step_argmax_matches": 16,
+          "exact_continuation_matches": 16
+        },
+        "grouped_optimized": {
+          "first_step_max_abs_logit_diff": 0.0,
+          "first_step_argmax_matches": 16,
+          "exact_continuation_matches": 16
+        }
+      },
+      "summary": {
+        "capacity": {
+          "ttft_ms": {
+            "q1": 10.706045499915717,
+            "median": 10.779506000005767,
+            "q3": 10.911395499931587,
+            "iqr": 0.20535000001586923
+          },
+          "tokens_per_second": {
+            "q1": 1532.2724796492826,
+            "median": 1550.648413851316,
+            "q3": 1575.3768803005496,
+            "iqr": 43.10440065126704
+          },
+          "peak_mib": {
+            "q1": 23.7763671875,
+            "median": 23.7763671875,
+            "q3": 23.7763671875,
+            "iqr": 0.0
+          }
+        },
+        "grouped_original": {
+          "ttft_ms": {
+            "q1": 14.404745499973615,
+            "median": 14.524110500076404,
+            "q3": 14.751663250052616,
+            "iqr": 0.34691775007900105
+          },
+          "tokens_per_second": {
+            "q1": 1121.9933191296632,
+            "median": 1129.8652604983736,
+            "q3": 1149.9567136189116,
+            "iqr": 27.963394489248458
+          },
+          "peak_mib": {
+            "q1": 19.6474609375,
+            "median": 19.6474609375,
+            "q3": 19.6474609375,
+            "iqr": 0.0
+          }
+        },
+        "grouped_optimized": {
+          "ttft_ms": {
+            "q1": 13.339376749996745,
+            "median": 13.463530499961962,
+            "q3": 13.61856699998043,
+            "iqr": 0.27919024998368513
+          },
+          "tokens_per_second": {
+            "q1": 1208.1833870428527,
+            "median": 1223.077793246502,
+            "q3": 1247.4224068177753,
+            "iqr": 39.23901977492255
+          },
+          "peak_mib": {
+            "q1": 19.6279296875,
+            "median": 19.6279296875,
+            "q3": 19.6279296875,
+            "iqr": 0.0
+          }
+        }
+      },
+      "optimized_over_original_throughput": {
+        "q1": 1.0765225412043775,
+        "median": 1.0852582903217454,
+        "q3": 1.091062114825827,
+        "iqr": 0.01453957362144953
+      },
+      "samples": [
+        {
+          "round": 1,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.859740999990208,
+              "generation_seconds": 0.3830590600000505,
+              "tokens_per_second": 1336.6085114914981,
+              "peak_mib": 23.7763671875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.973955999948885,
+              "generation_seconds": 0.46617071499997564,
+              "tokens_per_second": 1098.3100901137188,
+              "peak_mib": 19.6474609375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.459790999945653,
+              "generation_seconds": 0.4232423739999831,
+              "tokens_per_second": 1209.7087424427414,
+              "peak_mib": 19.6279296875
+            }
+          }
+        },
+        {
+          "round": 2,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.996728999998595,
+              "generation_seconds": 0.3288397469999609,
+              "tokens_per_second": 1556.9893988516567,
+              "peak_mib": 23.7763671875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.369558000022153,
+              "generation_seconds": 0.4072918040000104,
+              "tokens_per_second": 1257.0839751049518,
+              "peak_mib": 19.6279296875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.814055999977427,
+              "generation_seconds": 0.4551331269999537,
+              "tokens_per_second": 1124.945581032277,
+              "peak_mib": 19.6474609375
+            }
+          }
+        },
+        {
+          "round": 3,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.600353999981053,
+              "generation_seconds": 0.45483904699995037,
+              "tokens_per_second": 1125.6729240312031,
+              "peak_mib": 19.6474609375
+            },
+            "capacity": {
+              "ttft_ms": 10.954749999996238,
+              "generation_seconds": 0.35061697699995875,
+              "tokens_per_second": 1460.2829685570537,
+              "peak_mib": 23.7763671875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.966029000016533,
+              "generation_seconds": 0.41915203200005635,
+              "tokens_per_second": 1221.5138205507521,
+              "peak_mib": 19.6279296875
+            }
+          }
+        },
+        {
+          "round": 4,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.691428999981326,
+              "generation_seconds": 0.45566888400003336,
+              "tokens_per_second": 1123.6229156256422,
+              "peak_mib": 19.6474609375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.615095999966798,
+              "generation_seconds": 0.42236304100003963,
+              "tokens_per_second": 1212.2272791381668,
+              "peak_mib": 19.6279296875
+            },
+            "capacity": {
+              "ttft_ms": 11.00316899999143,
+              "generation_seconds": 0.3315402040000208,
+              "tokens_per_second": 1544.3074288509754,
+              "peak_mib": 23.7763671875
+            }
+          }
+        },
+        {
+          "round": 5,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.634539999998196,
+              "generation_seconds": 0.42466893299990716,
+              "tokens_per_second": 1205.6450571582357,
+              "peak_mib": 19.6279296875
+            },
+            "capacity": {
+              "ttft_ms": 11.07957199997145,
+              "generation_seconds": 0.33979117900003075,
+              "tokens_per_second": 1506.8078032712958,
+              "peak_mib": 23.7763671875
+            },
+            "grouped_original": {
+              "ttft_ms": 15.189110000051187,
+              "generation_seconds": 0.4609252980000065,
+              "tokens_per_second": 1110.8090665051602,
+              "peak_mib": 19.6474609375
+            }
+          }
+        },
+        {
+          "round": 6,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.65859299994554,
+              "generation_seconds": 0.42348015599998234,
+              "tokens_per_second": 1209.0294970043917,
+              "peak_mib": 19.6279296875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.758915000015804,
+              "generation_seconds": 0.4583277450000196,
+              "tokens_per_second": 1117.1045296417265,
+              "peak_mib": 19.6474609375
+            },
+            "capacity": {
+              "ttft_ms": 10.875534999968295,
+              "generation_seconds": 0.33196331499993903,
+              "tokens_per_second": 1542.3390985238657,
+              "peak_mib": 23.7763671875
+            }
+          }
+        },
+        {
+          "round": 7,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.835014000008414,
+              "generation_seconds": 0.33197401200004606,
+              "tokens_per_second": 1542.2894006532324,
+              "peak_mib": 23.7763671875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.766678000000866,
+              "generation_seconds": 0.45348433099991325,
+              "tokens_per_second": 1129.0357020077458,
+              "peak_mib": 19.6474609375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.468009000007442,
+              "generation_seconds": 0.4177457080000977,
+              "tokens_per_second": 1225.6259973349152,
+              "peak_mib": 19.6279296875
+            }
+          }
+        },
+        {
+          "round": 8,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 11.112185000001773,
+              "generation_seconds": 0.33286231700003555,
+              "tokens_per_second": 1538.1735145463922,
+              "peak_mib": 23.7763671875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.928909000014755,
+              "generation_seconds": 0.41857709199996407,
+              "tokens_per_second": 1223.191640884265,
+              "peak_mib": 19.6279296875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.749246000064886,
+              "generation_seconds": 0.4509306730000162,
+              "tokens_per_second": 1135.4295253274588,
+              "peak_mib": 19.6474609375
+            }
+          }
+        },
+        {
+          "round": 9,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.522226000053706,
+              "generation_seconds": 0.4519802190000064,
+              "tokens_per_second": 1132.792937559935,
+              "peak_mib": 19.6474609375
+            },
+            "capacity": {
+              "ttft_ms": 10.896943999910036,
+              "generation_seconds": 0.3323197900000423,
+              "tokens_per_second": 1540.6846519731334,
+              "peak_mib": 23.7763671875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.572801000009349,
+              "generation_seconds": 0.4186550240000315,
+              "tokens_per_second": 1222.9639456087393,
+              "peak_mib": 19.6279296875
+            }
+          }
+        },
+        {
+          "round": 10,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.702575999990586,
+              "generation_seconds": 0.45431731700000455,
+              "tokens_per_second": 1126.9656269782797,
+              "peak_mib": 19.6474609375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.46726999997827,
+              "generation_seconds": 0.4364067870000099,
+              "tokens_per_second": 1173.2173175390794,
+              "peak_mib": 19.6279296875
+            },
+            "capacity": {
+              "ttft_ms": 10.789788000010958,
+              "generation_seconds": 0.3259757979999449,
+              "tokens_per_second": 1570.6687525313966,
+              "peak_mib": 23.7763671875
+            }
+          }
+        },
+        {
+          "round": 11,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.628980000021329,
+              "generation_seconds": 0.40970278399993276,
+              "tokens_per_second": 1249.6864068174943,
+              "peak_mib": 19.6279296875
+            },
+            "capacity": {
+              "ttft_ms": 10.691467000015109,
+              "generation_seconds": 0.3252987820000044,
+              "tokens_per_second": 1573.9376484969227,
+              "peak_mib": 23.7763671875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.489287000060358,
+              "generation_seconds": 0.46010672400007024,
+              "tokens_per_second": 1112.7853023941502,
+              "peak_mib": 19.6474609375
+            }
+          }
+        },
+        {
+          "round": 12,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.232936000008522,
+              "generation_seconds": 0.4366081299999678,
+              "tokens_per_second": 1172.6762852538677,
+              "peak_mib": 19.6279296875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.355617000092025,
+              "generation_seconds": 0.43874297699994713,
+              "tokens_per_second": 1166.9702464549346,
+              "peak_mib": 19.6474609375
+            },
+            "capacity": {
+              "ttft_ms": 10.512518000041382,
+              "generation_seconds": 0.31888678699999673,
+              "tokens_per_second": 1605.5854957703382,
+              "peak_mib": 23.7763671875
+            }
+          }
+        },
+        {
+          "round": 13,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.450245000015457,
+              "generation_seconds": 0.31880459699993935,
+              "tokens_per_second": 1605.9994266647836,
+              "peak_mib": 23.7763671875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.246895000042059,
+              "generation_seconds": 0.4382375330000059,
+              "tokens_per_second": 1168.316178888295,
+              "peak_mib": 19.6474609375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.130173000035938,
+              "generation_seconds": 0.44997016800004985,
+              "tokens_per_second": 1137.8532098597773,
+              "peak_mib": 19.6279296875
+            }
+          }
+        },
+        {
+          "round": 14,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.759432000099878,
+              "generation_seconds": 0.33804988300005334,
+              "tokens_per_second": 1514.5693749579532,
+              "peak_mib": 23.7763671875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.373445999945943,
+              "generation_seconds": 0.41135216500003935,
+              "tokens_per_second": 1244.675593235181,
+              "peak_mib": 19.6279296875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.407518999973945,
+              "generation_seconds": 0.45281891399997676,
+              "tokens_per_second": 1130.6948189890015,
+              "peak_mib": 19.6474609375
+            }
+          }
+        },
+        {
+          "round": 15,
+          "order": [
+            "grouped_original",
+            "capacity",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.341100000024198,
+              "generation_seconds": 0.44552285999998276,
+              "tokens_per_second": 1149.2115129625893,
+              "peak_mib": 19.6474609375
+            },
+            "capacity": {
+              "ttft_ms": 10.762342000020908,
+              "generation_seconds": 0.3249411089999512,
+              "tokens_per_second": 1575.6701316609247,
+              "peak_mib": 23.7763671875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.320098000008329,
+              "generation_seconds": 0.40988163300005453,
+              "tokens_per_second": 1249.1411148445675,
+              "peak_mib": 19.6279296875
+            }
+          }
+        },
+        {
+          "round": 16,
+          "order": [
+            "grouped_original",
+            "grouped_optimized",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_original": {
+              "ttft_ms": 14.29938800004038,
+              "generation_seconds": 0.4443702610000173,
+              "tokens_per_second": 1152.1923155878787,
+              "peak_mib": 19.6474609375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.179324000020642,
+              "generation_seconds": 0.40736241100000825,
+              "tokens_per_second": 1256.8660882164447,
+              "peak_mib": 19.6279296875
+            },
+            "capacity": {
+              "ttft_ms": 10.586388000092484,
+              "generation_seconds": 0.3231438939999407,
+              "tokens_per_second": 1584.433466040036,
+              "peak_mib": 23.7763671875
+            }
+          }
+        },
+        {
+          "round": 17,
+          "order": [
+            "grouped_optimized",
+            "capacity",
+            "grouped_original"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.345802999992884,
+              "generation_seconds": 0.40543221699999776,
+              "tokens_per_second": 1262.8498144241034,
+              "peak_mib": 19.6279296875
+            },
+            "capacity": {
+              "ttft_ms": 10.702308999952947,
+              "generation_seconds": 0.32386426600010054,
+              "tokens_per_second": 1580.9092071918828,
+              "peak_mib": 23.7763671875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.396424999972623,
+              "generation_seconds": 0.4419130180000366,
+              "tokens_per_second": 1158.599043579109,
+              "peak_mib": 19.6474609375
+            }
+          }
+        },
+        {
+          "round": 18,
+          "order": [
+            "grouped_optimized",
+            "grouped_original",
+            "capacity"
+          ],
+          "measurements": {
+            "grouped_optimized": {
+              "ttft_ms": 13.119643999971231,
+              "generation_seconds": 0.4106349630000068,
+              "tokens_per_second": 1246.849504142178,
+              "peak_mib": 19.6279296875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.472528000055718,
+              "generation_seconds": 0.4411071849999644,
+              "tokens_per_second": 1160.7156206264049,
+              "peak_mib": 19.6474609375
+            },
+            "capacity": {
+              "ttft_ms": 10.769224000000577,
+              "generation_seconds": 0.34328067399997053,
+              "tokens_per_second": 1491.490895872699,
+              "peak_mib": 23.7763671875
+            }
+          }
+        },
+        {
+          "round": 19,
+          "order": [
+            "capacity",
+            "grouped_original",
+            "grouped_optimized"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.758646999988741,
+              "generation_seconds": 0.3281028599999445,
+              "tokens_per_second": 1560.48624507597,
+              "peak_mib": 23.7763671875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.525995000099101,
+              "generation_seconds": 0.45033159299998715,
+              "tokens_per_second": 1136.9399970124118,
+              "peak_mib": 19.6474609375
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.467629999922792,
+              "generation_seconds": 0.4125026239998988,
+              "tokens_per_second": 1241.2042256490606,
+              "peak_mib": 19.6279296875
+            }
+          }
+        },
+        {
+          "round": 20,
+          "order": [
+            "capacity",
+            "grouped_optimized",
+            "grouped_original"
+          ],
+          "measurements": {
+            "capacity": {
+              "ttft_ms": 10.707290999903307,
+              "generation_seconds": 0.3250217629999952,
+              "tokens_per_second": 1575.2791298470913,
+              "peak_mib": 23.7763671875
+            },
+            "grouped_optimized": {
+              "ttft_ms": 13.364103999947474,
+              "generation_seconds": 0.4606127370000195,
+              "tokens_per_second": 1111.5628354844612,
+              "peak_mib": 19.6279296875
+            },
+            "grouped_original": {
+              "ttft_ms": 14.416482999990876,
+              "generation_seconds": 0.471690022999951,
+              "tokens_per_second": 1085.4586169613624,
+              "peak_mib": 19.6474609375
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

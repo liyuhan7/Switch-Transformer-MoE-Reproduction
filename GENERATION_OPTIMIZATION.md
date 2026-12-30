@@ -36,3 +36,48 @@ OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 python -m pytest -q -p no:cacheprovi
 上面的 benchmark 命令测当前代码版本的两种后端。复测优化前后时，以 `b5b8268` 的 `models/switch_ffn.py` 为原版，将原版和优化版的 `grouped` 调用放在同一进程内，按上面的配对顺序计时。原实验逐次计时和交替采集脚本保存在实验归档 `R2-grouped-optimization.zip`。R2 checkpoint 的 SHA-256 为 `1a70589b86a30184426b3d60c8233f1b4d54a5975c8456439dd1911226f050dc`。
 
 本地测试套件共 43 项通过。
+
+## 三种实现的 L4 扩展复测
+
+[配对复测脚本](retest_grouped_generation.py) 在同一进程中复用同一份 R2 权重，比较 `capacity`、原版 `grouped` 和优化版 `grouped`。负载为 batch 1、4、16 与前缀 16、32 Token 的六种组合。每组使用固定验证集前缀、BF16 和贪心生成 32 Token，逐个验证首步 logits 和完整续写。三种实现各预热 5 次，正式计时 20 轮。每轮均运行三种实现，并循环使用六种执行顺序。结果 JSON 包括逐轮 TTFT、整段吞吐、峰值已分配显存和四分位数。
+
+复用之前 L4 初测归档里的 `best.pt`。脚本核对 checkpoint 与原版源文件的 SHA-256，并要求 L4 和原生 BF16 grouped GEMM。从仓库根目录运行以下命令。`git show` 只读取上游版本的源文件，供同一进程加载两版 grouped 分发。
+
+```bash
+git show b5b8268:models/switch_ffn.py > /tmp/moe-original-switch-ffn.py
+python retest_grouped_generation.py \
+  --checkpoint /path/to/best.pt \
+  --original-source /tmp/moe-original-switch-ffn.py \
+  --output outputs/r2_grouped_generation.json
+```
+
+### 扩展复测结果
+
+六种负载在同一场 NVIDIA L4 运行中完成，使用 PyTorch 2.14.1+cu130。表中各指标均为 20 轮的中位数。配对吞吐提升按每轮优化版吞吐除以原版吞吐后计算，括号内为 Q1–Q3。
+
+| Batch | 前缀（Token） | 实现 | 首 Token 延迟（ms） | 生成吞吐（Token/s） | 峰值已分配显存（MiB） | 配对吞吐提升 |
+| ---: | ---: | :--- | ---: | ---: | ---: | ---: |
+| 1 | 16 | capacity | 10.495 | 99.563 | 16.284 | — |
+| 1 | 16 | 原版 grouped | 14.221 | 72.691 | 16.117 | — |
+| 1 | 16 | 优化版 grouped | 13.051 | 78.860 | 16.115 | 8.35%（5.59%–9.41%） |
+| 1 | 32 | capacity | 10.636 | 99.172 | 16.388 | — |
+| 1 | 32 | 原版 grouped | 14.407 | 72.022 | 16.162 | — |
+| 1 | 32 | 优化版 grouped | 13.339 | 78.245 | 16.160 | 8.99%（8.38%–9.60%） |
+| 4 | 16 | capacity | 10.539 | 398.018 | 17.229 | — |
+| 4 | 16 | 原版 grouped | 14.340 | 289.734 | 16.526 | — |
+| 4 | 16 | 优化版 grouped | 13.260 | 314.637 | 16.522 | 8.12%（7.15%–8.97%） |
+| 4 | 32 | capacity | 10.621 | 387.048 | 17.739 | — |
+| 4 | 32 | 原版 grouped | 14.471 | 286.515 | 16.711 | — |
+| 4 | 32 | 优化版 grouped | 13.372 | 311.874 | 16.706 | 8.94%（6.09%–11.57%） |
+| 16 | 16 | capacity | 10.644 | 1564.340 | 21.734 | — |
+| 16 | 16 | 原版 grouped | 14.417 | 1148.191 | 18.654 | — |
+| 16 | 16 | 优化版 grouped | 13.308 | 1254.853 | 18.639 | 8.90%（8.59%–10.30%） |
+| 16 | 32 | capacity | 10.780 | 1550.648 | 23.776 | — |
+| 16 | 32 | 原版 grouped | 14.524 | 1129.865 | 19.647 | — |
+| 16 | 32 | 优化版 grouped | 13.464 | 1223.078 | 19.628 | 8.53%（7.65%–9.11%） |
+
+三种实现在六种负载下的首步 logits 最大绝对差均为 0，完整续写合计 **42/42** 匹配。优化版 grouped 在六种负载下均比原版快，配对吞吐提升中位数为 **8.12%–8.99%**。
+
+本轮六种负载下，capacity 的吞吐和首 Token 延迟均占优。相对优化版 grouped，capacity 的配对吞吐比中位数为 **1.24–1.27 倍**。优化版 grouped 的峰值已分配显存比 capacity 低 **1.0%–17.4%**，batch 16、前缀 32 Token 时差距最大。以上对比适用于这份 R2 权重和当前无 KV cache 的生成路径。
+
+[逐轮计时和正确性检查（JSON）](results/r2_grouped_generation.json)
